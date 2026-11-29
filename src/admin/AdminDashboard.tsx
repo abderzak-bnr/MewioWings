@@ -120,44 +120,18 @@ function resolveAdminItemName(rawId: any, menuList: any[] = []): string {
   return strId;
 }
 
-// Dedicated 80mm High-Contrast Thermal Receipt Printing for Kitchen / POS
-function printOrderReceipt(order: any, menuList: any[] = []) {
-  if (!order) return;
-
-  // Remove any stale print iframe
-  const oldIframe = document.getElementById('wingo-thermal-receipt-iframe');
-  if (oldIframe) {
-    try {
-      oldIframe.remove();
-    } catch (e) {
-      // ignore
-    }
-  }
-
-  const iframe = document.createElement('iframe');
-  iframe.id = 'wingo-thermal-receipt-iframe';
-  iframe.style.position = 'fixed';
-  iframe.style.top = '-9999px';
-  iframe.style.left = '-9999px';
-  iframe.style.width = '80mm';
-  iframe.style.height = '100px';
-  iframe.style.border = 'none';
-  iframe.style.opacity = '0';
-  iframe.style.pointerEvents = 'none';
-  iframe.style.zIndex = '-9999';
-
-  document.body.appendChild(iframe);
-
-  const doc = iframe.contentWindow?.document;
-  if (!doc) return;
+// Dedicated 80mm High-Contrast Thermal Receipt Generator (POS / Kitchen Ready)
+export function generateReceiptHtml(order: any, menuList: any[] = []): string {
+  if (!order) return '';
 
   const orderNum = order.order_number || order.id || '---';
   const orderDate = new Date(order.created_at || Date.now());
-  const dateStr = orderDate.toLocaleDateString('ar-DZ', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }) || orderDate.toISOString().slice(0, 10);
+  const dateStr =
+    orderDate.toLocaleDateString('ar-DZ', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }) || orderDate.toISOString().slice(0, 10);
   const timeStr = orderDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
   const itemsList = Array.isArray(order.items) ? order.items : [];
@@ -176,7 +150,6 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
   const customerAddress = order.customer_address || 'توصيل محلي — المدية';
   const customerNotes = order.notes ? String(order.notes).trim() : '';
 
-  // Order status in Arabic
   const statusMap: Record<string, string> = {
     new: 'طلب جديد 🆕',
     preparing: 'قيد التحضير 🍳',
@@ -187,7 +160,7 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
   const orderStatusText = statusMap[order.status] || 'طلب مؤكد';
 
   const rowsHtml = itemsList
-    .map((it: any, idx: number) => {
+    .map((it: any) => {
       const qty = Number(it.qty) || 1;
       const unitPrice = Number(it.unitPrice || it.price || 0);
       const lineTotal = unitPrice * qty;
@@ -242,19 +215,19 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
 
       const detailsHtml =
         details.length > 0
-          ? `<div style="font-size: 11px; color: #222; margin-top: 3px; line-height: 1.35;">${details
+          ? `<div style="font-size: 11px; color: #222; margin-top: 2px; line-height: 1.35;">${details
               .map((d) => `• ${d}`)
               .join('<br>')}</div>`
           : '';
 
       return `
-        <tr style="border-bottom: 1px dashed #444;">
-          <td style="padding: 6px 2px; vertical-align: top; text-align: right;">
+        <tr style="border-bottom: 1px dashed #333;">
+          <td style="padding: 5px 2px; vertical-align: top; text-align: right;">
             <div style="font-weight: 800; font-size: 13px; color: #000;">${title}</div>
             ${detailsHtml}
           </td>
-          <td style="padding: 6px 4px; vertical-align: top; text-align: center; font-weight: 900; font-size: 13px;">×${qty}</td>
-          <td style="padding: 6px 2px; vertical-align: top; text-align: left; font-weight: 800; font-size: 12px; white-space: nowrap;">${lineTotal.toLocaleString(
+          <td style="padding: 5px 4px; vertical-align: top; text-align: center; font-weight: 900; font-size: 13px; white-space: nowrap;">×${qty}</td>
+          <td style="padding: 5px 2px; vertical-align: top; text-align: left; font-weight: 800; font-size: 12px; white-space: nowrap;">${lineTotal.toLocaleString(
             'fr-DZ'
           )} دج</td>
         </tr>
@@ -262,14 +235,11 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
     })
     .join('');
 
-  const receiptHtml = `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <title>وصل طلب #${orderNum} — WINGO!</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
   <style>
     @page {
       size: 80mm auto;
@@ -280,14 +250,14 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
       margin: 0;
       padding: 0;
     }
-    body {
-      font-family: 'Cairo', 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    html, body {
+      font-family: system-ui, -apple-system, 'Cairo', 'Segoe UI', Tahoma, sans-serif;
       direction: rtl;
       text-align: right;
-      width: 78mm;
+      width: 80mm;
       max-width: 80mm;
       margin: 0 auto;
-      padding: 5mm 4mm 10mm;
+      padding: 4mm 3mm 8mm;
       background: #ffffff;
       color: #000000;
       font-size: 12px;
@@ -297,55 +267,55 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
     }
     .header {
       text-align: center;
-      padding-bottom: 8px;
-      margin-bottom: 8px;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
       border-bottom: 2px solid #000;
     }
     .brand-title {
       font-size: 24px;
       font-weight: 900;
       letter-spacing: -0.5px;
-      margin-bottom: 2px;
+      margin-bottom: 1px;
     }
     .brand-sub {
       font-size: 12px;
       font-weight: 700;
       color: #111;
-      margin-bottom: 2px;
+      margin-bottom: 1px;
     }
     .brand-city {
       font-size: 11px;
-      color: #333;
+      color: #222;
     }
     .order-meta-box {
-      padding: 6px 0;
+      padding: 5px 0;
       border-bottom: 1px dashed #000;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .meta-row {
       display: flex;
       justify-content: space-between;
       font-size: 12px;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
     .meta-row.highlight {
       font-size: 16px;
       font-weight: 900;
-      margin-bottom: 4px;
-      padding-bottom: 3px;
+      margin-bottom: 3px;
+      padding-bottom: 2px;
       border-bottom: 1px solid #000;
     }
     .customer-box {
       background: #f4f4f4;
       border: 1px solid #000;
       border-radius: 4px;
-      padding: 6px 8px;
-      margin-bottom: 8px;
+      padding: 5px 6px;
+      margin-bottom: 6px;
       font-size: 12px;
     }
     .customer-row {
-      margin-bottom: 3px;
-      line-height: 1.4;
+      margin-bottom: 2px;
+      line-height: 1.35;
     }
     .customer-row strong {
       font-weight: 800;
@@ -353,7 +323,7 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
     .items-table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .items-table th {
       border-top: 1.5px solid #000;
@@ -364,14 +334,14 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
     }
     .totals-box {
       border-top: 1.5px solid #000;
-      padding-top: 6px;
-      margin-bottom: 8px;
+      padding-top: 5px;
+      margin-bottom: 6px;
     }
     .total-row {
       display: flex;
       justify-content: space-between;
       font-size: 12px;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
     .grand-total-row {
       display: flex;
@@ -380,16 +350,16 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
       font-weight: 900;
       border-top: 2px solid #000;
       border-bottom: 2px solid #000;
-      padding: 6px 0;
-      margin: 6px 0;
+      padding: 5px 0;
+      margin: 5px 0;
     }
     .payment-pill {
       text-align: center;
       font-weight: 800;
       font-size: 12px;
-      padding: 5px;
+      padding: 4px;
       border: 1px dashed #000;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       background: #fafafa;
     }
     .footer {
@@ -397,13 +367,14 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
       font-size: 11px;
       color: #333;
       border-top: 1px dashed #666;
-      padding-top: 6px;
-      margin-top: 6px;
+      padding-top: 5px;
+      margin-top: 5px;
     }
     @media print {
       body {
-        width: 78mm !important;
-        padding: 4mm 2mm !important;
+        width: 80mm !important;
+        margin: 0 !important;
+        padding: 4mm 3mm !important;
       }
     }
   </style>
@@ -446,7 +417,7 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
     </div>
     ${
       customerNotes
-        ? `<div class="customer-row" style="color: #000; font-weight: 800; background: #e5e5e5; padding: 3px 5px; border-radius: 3px; margin-top: 4px;">
+        ? `<div class="customer-row" style="color: #000; font-weight: 800; background: #e5e5e5; padding: 3px 5px; border-radius: 3px; margin-top: 3px;">
             <strong>ملاحظات:</strong> ${customerNotes}
           </div>`
         : ''
@@ -489,27 +460,36 @@ function printOrderReceipt(order: any, menuList: any[] = []) {
 
   <div class="footer">
     <div>شكراً لاختياركم WINGO! — نتمنى لكم وجبة شهية 🍗</div>
-    <div style="font-size: 10px; margin-top: 3px; color: #555;">WINGO! POS SYSTEM • وقت الطباعة: ${new Date().toLocaleTimeString(
+    <div style="font-size: 10px; margin-top: 2px; color: #555;">WINGO! POS SYSTEM • وقت الطباعة: ${new Date().toLocaleTimeString(
       'fr-FR',
       { hour: '2-digit', minute: '2-digit' }
     )}</div>
   </div>
 </body>
 </html>`;
+}
 
-  doc.open();
-  doc.write(receiptHtml);
-  doc.close();
+// Dispatches formatted HTML receipt directly to RawBT Android Print Service
+function printWithRawBT(receiptHtml: string) {
+  try {
+    const base64Data = btoa(unescape(encodeURIComponent(receiptHtml)));
+    const intentUrl = `intent:data:text/html;base64,${base64Data}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
 
-  // Trigger print after rendering
-  setTimeout(() => {
-    try {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-    } catch (err) {
-      console.error('Receipt print error:', err);
-    }
-  }, 350);
+    // Attempt direct intent navigation
+    const a = document.createElement('a');
+    a.href = intentUrl;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      try {
+        a.remove();
+      } catch (e) {}
+    }, 1200);
+  } catch (err) {
+    console.error('RawBT print error:', err);
+    alert('تعذر إرسال الوصل لتطبيق RawBT. يرجى التأكد من تثبيت تطبيق RawBT على جهازك.');
+  }
 }
 
 function compressImageToWebP(file: File): Promise<Blob> {
@@ -579,6 +559,24 @@ export default function AdminDashboard() {
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
+
+  // Thermal Receipt Printing State & RawBT Direct Print
+  const [printReceiptHtml, setPrintReceiptHtml] = useState<string>('');
+  const [rawbtDirectPrint, setRawbtDirectPrint] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('wingo_admin_rawbt_print') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleRawbtPrint = () => {
+    const nextVal = !rawbtDirectPrint;
+    setRawbtDirectPrint(nextVal);
+    try {
+      localStorage.setItem('wingo_admin_rawbt_print', String(nextVal));
+    } catch {}
+  };
 
   // Menu State
   const [menuItems, setMenuItems] = useState<any[]>([]);
@@ -696,6 +694,64 @@ export default function AdminDashboard() {
     } finally {
       setOrdersLoading(false);
     }
+  };
+
+  const handlePrintOrder = (order: any) => {
+    if (!order) return;
+    const receiptHtml = generateReceiptHtml(order, menuItems);
+
+    // 1. Android POS Direct Silent Printing via RawBT Service
+    if (rawbtDirectPrint) {
+      printWithRawBT(receiptHtml);
+      return;
+    }
+
+    // 2. Set receipt HTML in DOM for iOS Safari print redirection safety
+    setPrintReceiptHtml(receiptHtml);
+
+    // 3. Isolated Hidden Iframe Printing (PC / Desktop / Kiosk POS)
+    const oldIframe = document.getElementById('wingo-thermal-receipt-iframe');
+    if (oldIframe) {
+      try {
+        oldIframe.remove();
+      } catch (e) {}
+    }
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'wingo-thermal-receipt-iframe';
+    iframe.style.position = 'fixed';
+    iframe.style.top = '-9999px';
+    iframe.style.left = '-9999px';
+    iframe.style.width = '80mm';
+    iframe.style.height = '100px';
+    iframe.style.border = 'none';
+    iframe.style.opacity = '0';
+    iframe.style.pointerEvents = 'none';
+    iframe.style.zIndex = '-9999';
+
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) return;
+
+    doc.open();
+    doc.write(receiptHtml);
+    doc.close();
+
+    // Trigger printing once content & fonts settle
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch (err) {
+        console.error('Thermal receipt print error:', err);
+      }
+      setTimeout(() => {
+        try {
+          iframe.remove();
+        } catch (e) {}
+      }, 2000);
+    }, 300);
   };
 
   const handleUpdateOrderStatus = async (orderId: number, newStatus: string) => {
@@ -1180,6 +1236,31 @@ export default function AdminDashboard() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {/* RawBT Direct Print Toggle (Android POS / Direct Silent Thermal Print) */}
+          <button
+            type="button"
+            onClick={toggleRawbtPrint}
+            title={rawbtDirectPrint ? 'الطباعة المباشرة عبر RawBT (أندرويد) مفعلة' : 'الطباعة القياسية (80mm) مفعلة — انقر لتفعيل طباعة RawBT المباشرة للأندرويد'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 12px',
+              backgroundColor: rawbtDirectPrint ? 'rgba(16,185,129,0.18)' : 'rgba(255,255,255,0.06)',
+              border: rawbtDirectPrint ? '1px solid rgba(16,185,129,0.5)' : '1px solid rgba(255,255,255,0.12)',
+              borderRadius: '9999px',
+              color: rawbtDirectPrint ? '#10B981' : '#8E9BAE',
+              fontSize: '11.5px',
+              fontWeight: 800,
+              cursor: 'pointer',
+              fontFamily: "'Cairo', sans-serif",
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <Printer size={13} style={{ color: rawbtDirectPrint ? '#10B981' : '#8E9BAE' }} />
+            <span>طباعة RawBT: {rawbtDirectPrint ? 'مفعّلة' : 'معطلة'}</span>
+          </button>
+
           <a
             href="/"
             target="_blank"
@@ -1555,8 +1636,8 @@ export default function AdminDashboard() {
                         {/* Print Receipt Button (اطبع الآن) */}
                         <button
                           type="button"
-                          onClick={() => printOrderReceipt(order, menuItems)}
-                          title="طباعة وصل كيتشن / حراري 80mm للطلب"
+                          onClick={() => handlePrintOrder(order)}
+                          title={rawbtDirectPrint ? 'طباعة مباشرة وفورية عبر RawBT (طابعة أندرويد 80mm)' : 'طباعة وصل كيتشن / حراري 80mm للطلب'}
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -2139,6 +2220,38 @@ export default function AdminDashboard() {
                 </button>
               </div>
 
+              {/* POS / Thermal Printer Setting */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px', backgroundColor: '#14100E', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#FFFFFF', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Printer size={16} style={{ color: '#FF7A00' }} />
+                    <span>طباعة مباشرة عبر RawBT (Android POS)</span>
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#8E9BAE', marginTop: '3px' }}>
+                    إرسال الوصل فورياً وبنقرة واحدة لطابعات البلوتوث/USB الحرارية (80mm) عبر تطبيق RawBT بدون فتح نافذة المتصفح
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleRawbtPrint}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '9999px',
+                    border: 'none',
+                    backgroundColor: rawbtDirectPrint ? '#10B981' : '#4B5563',
+                    color: '#FFFFFF',
+                    fontSize: '12px',
+                    fontWeight: 900,
+                    cursor: 'pointer',
+                    fontFamily: "'Cairo', sans-serif",
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  {rawbtDirectPrint ? 'مفعّلة' : 'معطلة'}
+                </button>
+              </div>
+
               {/* Delivery Fee */}
               <div>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
@@ -2212,6 +2325,14 @@ export default function AdminDashboard() {
         )}
 
       </div>
+
+      {/* Dedicated Thermal Receipt Container for direct browser printing (iOS Safari fallback) */}
+      <div
+        id="admin-thermal-print-area"
+        className="admin-thermal-print-area"
+        style={{ display: 'none' }}
+        dangerouslySetInnerHTML={{ __html: printReceiptHtml }}
+      />
     </div>
   );
 }
