@@ -709,7 +709,7 @@ export default function AdminDashboard() {
     // 2. Set receipt HTML in DOM for iOS Safari print redirection safety
     setPrintReceiptHtml(receiptHtml);
 
-    // 3. Isolated Hidden Iframe Printing (PC / Desktop / Kiosk POS)
+    // 3. Isolated Hidden Iframe Printing (PC / Desktop / iOS Safari / Kiosk POS)
     const oldIframe = document.getElementById('wingo-thermal-receipt-iframe');
     if (oldIframe) {
       try {
@@ -719,20 +719,48 @@ export default function AdminDashboard() {
 
     const iframe = document.createElement('iframe');
     iframe.id = 'wingo-thermal-receipt-iframe';
+    // Style safely inside viewport bounds with zero size to eliminate iOS horizontal scroll & layout shift
     iframe.style.position = 'fixed';
-    iframe.style.top = '-9999px';
-    iframe.style.left = '-9999px';
-    iframe.style.width = '80mm';
-    iframe.style.height = '100px';
-    iframe.style.border = 'none';
+    iframe.style.top = '0';
+    iframe.style.left = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
     iframe.style.opacity = '0';
     iframe.style.pointerEvents = 'none';
-    iframe.style.zIndex = '-9999';
+    iframe.style.visibility = 'hidden';
+    iframe.style.zIndex = '-1';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.setAttribute('tabindex', '-1');
 
     document.body.appendChild(iframe);
 
+    let cleanedUp = false;
+    const cleanup = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      try {
+        iframe.remove();
+      } catch (e) {}
+    };
+
+    // Remove reliably on afterprint from iframe or parent window
+    try {
+      iframe.contentWindow?.addEventListener('afterprint', cleanup);
+    } catch (e) {}
+    try {
+      window.addEventListener('afterprint', cleanup, { once: true });
+    } catch (e) {}
+
+    // Fallback removal timeout (since iOS Safari/Chrome does not always fire afterprint reliably)
+    const fallbackTimer = setTimeout(cleanup, 4000);
+
     const doc = iframe.contentWindow?.document;
-    if (!doc) return;
+    if (!doc) {
+      cleanup();
+      clearTimeout(fallbackTimer);
+      return;
+    }
 
     doc.open();
     doc.write(receiptHtml);
@@ -741,16 +769,13 @@ export default function AdminDashboard() {
     // Trigger printing once content & fonts settle
     setTimeout(() => {
       try {
-        iframe.contentWindow?.focus();
+        // DO NOT call iframe.contentWindow?.focus() - calling focus() on a hidden iframe causes iOS WebKit to auto-zoom and shift the viewport!
         iframe.contentWindow?.print();
       } catch (err) {
         console.error('Thermal receipt print error:', err);
+        cleanup();
+        clearTimeout(fallbackTimer);
       }
-      setTimeout(() => {
-        try {
-          iframe.remove();
-        } catch (e) {}
-      }, 2000);
     }, 300);
   };
 
@@ -1221,10 +1246,40 @@ export default function AdminDashboard() {
 
   // 2. DASHBOARD SHELL
   return (
-    <div dir="rtl" style={{ minHeight: '100vh', backgroundColor: '#14100E', color: '#FFFFFF', fontFamily: "'Cairo', sans-serif", paddingBottom: '60px' }}>
+    <div
+      dir="rtl"
+      style={{
+        minHeight: '100vh',
+        width: '100%',
+        maxWidth: '100vw',
+        overflowX: 'hidden',
+        boxSizing: 'border-box',
+        backgroundColor: '#14100E',
+        color: '#FFFFFF',
+        fontFamily: "'Cairo', sans-serif",
+        paddingBottom: '60px',
+      }}
+    >
       
       {/* Top Navigation Bar */}
-      <header style={{ position: 'sticky', top: 0, zIndex: 50, backgroundColor: 'rgba(11, 18, 33, 0.94)', backdropFilter: 'blur(16px)', borderBottom: '1px solid rgba(255,255,255,0.08)', padding: '12px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+      <header
+        style={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 50,
+          backgroundColor: 'rgba(11, 18, 33, 0.94)',
+          backdropFilter: 'blur(16px)',
+          borderBottom: '1px solid rgba(255,255,255,0.08)',
+          padding: '12px 18px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          width: '100%',
+          maxWidth: '100vw',
+          boxSizing: 'border-box',
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div style={{ width: '38px', height: '38px', borderRadius: '12px', backgroundColor: '#FF7A00', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '18px', color: '#FFFFFF' }}>
             W
@@ -1282,7 +1337,7 @@ export default function AdminDashboard() {
       </header>
 
       {/* Main Container */}
-      <div style={{ maxWidth: '960px', margin: '0 auto', padding: '16px' }}>
+      <div style={{ maxWidth: '960px', width: '100%', margin: '0 auto', padding: '16px', boxSizing: 'border-box' }}>
 
         {/* Tab Switcher */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', backgroundColor: '#211A17', padding: '5px', borderRadius: '16px', marginBottom: '20px', border: '1px solid rgba(255,255,255,0.06)' }}>

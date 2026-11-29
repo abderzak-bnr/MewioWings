@@ -300,6 +300,32 @@ html[dir="rtl"] .skeleton-box::after {
 }
 
 /* ==========================================================
+   ADMIN ROUTE LAYOUT CONTAINMENT
+   Prevents iOS Chrome/Safari horizontal shift & viewport auto-zoom
+   ========================================================== */
+html.is-admin-route,
+html.is-admin-route body {
+  height: auto !important;
+  min-height: 100vh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  max-width: 100vw !important;
+  width: 100% !important;
+  background-color: #14100E !important;
+  background: #14100E !important;
+  overscroll-behavior-y: auto !important;
+  box-sizing: border-box !important;
+}
+
+html.is-admin-route #admin-root {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100vw !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+
+/* ==========================================================
    DEDICATED 80MM THERMAL RECEIPT PRINTING STYLES
    Ensures ONLY the single receipt prints on iOS, Android & PC
    ========================================================== */
