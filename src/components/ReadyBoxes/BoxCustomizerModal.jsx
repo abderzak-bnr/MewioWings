@@ -151,21 +151,33 @@ export const BoxCustomizerModal = ({ box, isOpen, onClose }) => {
       >
         {/* Modal Header */}
         <div className="bg-[#211A17] text-[#FFF8F0] p-4 sm:p-5 flex items-start justify-between border-b border-[#3A2822] sticky top-0 z-10">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FF7A00] text-white">
-                {box.code}
-              </span>
-              <span className="text-xs text-[#B8A99A]">
-                {box.serves}
-              </span>
+          <div className="flex items-center gap-3">
+            {box.image && (
+              <div className="w-14 h-14 rounded-2xl bg-[#14100E] border border-[#3A2822] p-1 flex-shrink-0 flex items-center justify-center overflow-hidden">
+                <img
+                  src={box.image}
+                  alt={box.nameAr}
+                  className="w-full h-full object-contain rounded-xl"
+                  onError={(e) => { e.currentTarget.src = '/images/wings-crispy-6.png'; }}
+                />
+              </div>
+            )}
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FF7A00] text-white">
+                  {box.code}
+                </span>
+                <span className="text-xs text-[#B8A99A]">
+                  {box.serves}
+                </span>
+              </div>
+              <h3 className="text-xl font-black font-tajawal text-[#FFF8F0]">
+                تخصيص {box.nameAr}
+              </h3>
+              <p className="text-xs text-[#B8A99A] mt-0.5 line-clamp-1">
+                {box.description}
+              </p>
             </div>
-            <h3 className="text-xl font-black font-tajawal text-[#FFF8F0]">
-              تخصيص {box.nameAr}
-            </h3>
-            <p className="text-xs text-[#B8A99A] mt-0.5">
-              {box.description}
-            </p>
           </div>
 
           <button

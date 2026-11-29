@@ -1365,8 +1365,8 @@
       gap: 14px;
     }
     .box-icon-wrap {
-      width: 62px;
-      height: 62px;
+      width: 72px;
+      height: 72px;
       border-radius: 18px;
       background: #2B0D05;
       display: flex;
@@ -1374,6 +1374,20 @@
       justify-content: center;
       flex-shrink: 0;
       border: 1px solid #5C200E;
+      overflow: hidden;
+      padding: 4px;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .box-card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+      display: block;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .ready-box-card:hover .box-card-img {
+      transform: scale(1.08);
     }
     .box-text-wrap {
       flex: 1;
@@ -3252,7 +3266,15 @@
         </button>
       </div>
 
-      <p id="readyModalSubtitle" style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;"></p>
+      <!-- Ready Box Preview Banner -->
+      <div id="readyModalPreviewBanner" style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 12px; background: #2B0D05; border: 1px solid #5C200E; border-radius: 16px;">
+        <div style="width: 52px; height: 52px; border-radius: 12px; background: #1C1411; border: 1px solid #5C200E; padding: 2px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+          <img id="readyModalImg" src="/images/wings-crispy-6.png" alt="Meal Preview" style="width: 100%; height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='/images/wings-crispy-6.png';" />
+        </div>
+        <div style="flex: 1; min-width: 0;">
+          <p id="readyModalSubtitle" style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin: 0;"></p>
+        </div>
+      </div>
 
       <!-- Sauce Choice -->
       <div style="margin-bottom: 14px;">
@@ -3663,6 +3685,7 @@
           serves: "وجبة فردية",
           badge: "الأكثر طلباً",
           itemsSummary: ["6 أجنحة", "بطاطا مقلية", "1 صوص"],
+          image: "/images/wings-crispy-6.png",
         },
         {
           id: "ready_double",
@@ -3675,6 +3698,7 @@
           serves: "يكفي شخصين",
           badge: "توفير عائلي",
           itemsSummary: ["10 أجنحة", "بطاطا عائلية", "2 صوص"],
+          image: "/images/wings-bbq-12.png",
         },
         {
           id: "ready_friends",
@@ -3687,6 +3711,7 @@
           serves: "3 إلى 4 أشخاص",
           badge: "لمة الأصحاب",
           itemsSummary: ["15 جناح", "بطاطا كبيرة", "3 صوصات"],
+          image: "/images/wings-buffalo-12.png",
         },
         {
           id: "ready_party",
@@ -3699,6 +3724,7 @@
           serves: "4 إلى 6 أشخاص",
           badge: "الأفضل قيمة",
           itemsSummary: ["20 جناح", "حصتين بطاطا", "4 صوصات"],
+          image: "/images/wings-algeria-20.png",
         },
       ]
     };
@@ -3709,11 +3735,18 @@
      */
     function resolveImagePath(path) {
       if (!path) return "";
+      let p = String(path).trim();
+      if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('data:')) {
+        return p;
+      }
       if (window.location.protocol === 'file:') {
-        const cleanPath = path.split('?')[0];
+        const cleanPath = p.split('?')[0];
         return cleanPath.startsWith('/') ? 'public' + cleanPath : 'public/' + cleanPath;
       }
-      return path;
+      if (!p.startsWith('/')) {
+        p = '/' + p;
+      }
+      return p;
     }
 
     function getWingImagePath(sauceId, count) {
@@ -3831,6 +3864,57 @@
           localStorage.setItem("mewio_cached_menu_items", JSON.stringify(items));
           applyMenuItemsToConfig(items);
           renderAll();
+        }
+
+        // 3. Subscribe to Realtime Updates on menu_items & store_settings
+        if (window.supabase.channel && !window.__storefrontRealtimeSubscribed) {
+          window.__storefrontRealtimeSubscribed = true;
+          window.supabase
+            .channel("storefront-realtime-menu-sync")
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "menu_items" },
+              async () => {
+                try {
+                  const { data: latestItems, error: rErr } = await window.supabase
+                    .from("menu_items")
+                    .select("*")
+                    .order("sort_order", { ascending: true });
+                  if (!rErr && latestItems && latestItems.length > 0) {
+                    localStorage.setItem("mewio_cached_menu_items", JSON.stringify(latestItems));
+                    applyMenuItemsToConfig(latestItems);
+                    renderAll();
+                  }
+                } catch (e) {
+                  console.error("Realtime menu items refresh error:", e);
+                }
+              }
+            )
+            .on(
+              "postgres_changes",
+              { event: "*", schema: "public", table: "store_settings" },
+              async () => {
+                try {
+                  const { data: latestSettings, error: rErr } = await window.supabase
+                    .from("store_settings")
+                    .select("id, is_open, delivery_fee")
+                    .eq("id", 1)
+                    .maybeSingle();
+                  if (!rErr && latestSettings) {
+                    state.storeSettings = latestSettings;
+                    localStorage.setItem("mewio_cached_settings", JSON.stringify(latestSettings));
+                    if (typeof latestSettings.delivery_fee === "number") {
+                      MENU_CONFIG.rules.deliveryFee = latestSettings.delivery_fee;
+                    }
+                    applyStoreOpenStatus(latestSettings.is_open !== false);
+                    renderAll();
+                  }
+                } catch (e) {
+                  console.error("Realtime settings refresh error:", e);
+                }
+              }
+            )
+            .subscribe();
         }
       } catch (err) {
         console.error("Failed to load storefront data from Supabase:", err);
@@ -4061,6 +4145,20 @@
             itemsSummary: ["وجبة كاملة", "أجنحة دجاج", "صوص ولواحق"],
           };
 
+          // Robust image resolution supporting relative paths, absolute URLs, and field variations
+          let rawImg = dbItem.image_url || dbItem.image || dbItem.imagePath || dbItem.image_path || "";
+          let finalImg = "";
+          if (rawImg && typeof rawImg === "string") {
+            finalImg = resolveImagePath(rawImg.trim());
+          }
+          if (!finalImg) {
+            if (bId.includes("solo")) finalImg = resolveImagePath("/images/wings-crispy-6.png");
+            else if (bId.includes("double")) finalImg = resolveImagePath("/images/wings-bbq-12.png");
+            else if (bId.includes("friends")) finalImg = resolveImagePath("/images/wings-buffalo-12.png");
+            else if (bId.includes("party")) finalImg = resolveImagePath("/images/wings-algeria-20.png");
+            else finalImg = resolveImagePath("/images/wings-crispy-6.png");
+          }
+
           return {
             id: bId,
             dbId: dbItem.id,
@@ -4073,7 +4171,7 @@
             serves: tmpl.serves,
             badge: tmpl.badge,
             itemsSummary: tmpl.itemsSummary,
-            image: dbItem.image_url || "/images/wings-crispy-6.png",
+            image: finalImg,
             is_available: dbItem.is_available !== false,
             sort_order: Number(dbItem.sort_order) || 0
           };
@@ -4459,6 +4557,13 @@
         if (Array.isArray(MENU_CONFIG.sides)) {
           MENU_CONFIG.sides.forEach(side => {
             remainingUrls.push(resolveImagePath(side.image || `/images/side-${side.id}.png`));
+          });
+        }
+
+        // Ready Boxes Combo Meals
+        if (Array.isArray(MENU_CONFIG.readyBoxes)) {
+          MENU_CONFIG.readyBoxes.forEach(box => {
+            if (box.image) remainingUrls.push(resolveImagePath(box.image));
           });
         }
 
@@ -5411,6 +5516,7 @@
         const isAvail = box.is_available !== false;
         const card = document.createElement("div");
         card.className = "ready-box-card";
+        card.style.cursor = isAvail ? "pointer" : "default";
         if (!isAvail) {
           card.style.opacity = "0.55";
         }
@@ -5418,6 +5524,8 @@
         const pillsHtml = box.itemsSummary.map(item => `
           <span class="box-content-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-1px;margin-inline-end:4px;"><polyline points="20 6 9 17 4 12"></polyline></svg>${escapeHtml(item)}</span>
         `).join("");
+
+        const resolvedImg = box.image || resolveImagePath("/images/wings-crispy-6.png");
 
         card.innerHTML = `
           <div class="box-card-top">
@@ -5427,12 +5535,13 @@
 
           <div class="box-details-row">
             <div class="box-icon-wrap">
-              <svg width="44" height="44" viewBox="0 0 60 60">
-                <circle cx="30" cy="30" r="26" fill="#F8FAFC"/>
-                <circle cx="30" cy="30" r="21" fill="#E2E8F0"/>
-                <ellipse cx="27" cy="28" rx="10" ry="6" fill="#F59E0B" transform="rotate(-20 27 28)"/>
-                <ellipse cx="33" cy="33" rx="10" ry="6" fill="#EA580C" transform="rotate(25 33 33)"/>
-              </svg>
+              <img
+                src="${escapeHtml(resolvedImg)}"
+                alt="${escapeHtml(box.nameAr)}"
+                loading="lazy"
+                class="box-card-img"
+                onerror="this.onerror=null; this.src='/images/wings-crispy-6.png';"
+              />
             </div>
 
             <div class="box-text-wrap">
@@ -5450,6 +5559,14 @@
             </button>
           </div>
         `;
+
+        if (isAvail) {
+          card.onclick = (e) => {
+            if (!e.target.closest("button")) {
+              openReadyBoxModal(box.id);
+            }
+          };
+        }
 
         container.appendChild(card);
       });
@@ -5481,10 +5598,15 @@
       const titleEl = document.getElementById("readyModalTitle");
       const subEl = document.getElementById("readyModalSubtitle");
       const addBtnText = document.getElementById("readyModalAddBtnText");
+      const imgEl = document.getElementById("readyModalImg");
 
       if (titleEl) titleEl.innerText = `تخصيص ${box.code} (${box.nameAr})`;
       if (subEl) subEl.innerText = `${box.description} — السعر: ${box.price} دج`;
       if (addBtnText) addBtnText.innerText = `أضف للسلة (${box.price} دج)`;
+      if (imgEl) {
+        imgEl.src = box.image || resolveImagePath("/images/wings-crispy-6.png");
+        imgEl.alt = box.nameAr || "Ready Box";
+      }
 
       const sauceWrap = document.getElementById("readySauceOptions");
       if (sauceWrap) {

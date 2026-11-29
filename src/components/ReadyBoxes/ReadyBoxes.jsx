@@ -53,13 +53,25 @@ export const ReadyBoxes = () => {
                   </span>
                 </div>
 
-                {/* Title & Tagline */}
-                <div className="mb-2">
-                  <h3 className="text-xl font-black text-[#FFF8F0] font-tajawal">
-                    {box.nameAr}
-                  </h3>
-                  <div className="text-xs text-[#B8A99A] font-medium">
-                    {box.tagline}
+                {/* Title, Image & Tagline */}
+                <div className="flex items-center gap-3 mb-3">
+                  {box.image && (
+                    <div className="w-16 h-16 rounded-2xl bg-[#14100E] border border-[#3A2822] p-1.5 flex-shrink-0 flex items-center justify-center overflow-hidden">
+                      <img
+                        src={box.image}
+                        alt={box.nameAr}
+                        className="w-full h-full object-contain rounded-xl group-hover:scale-105 transition-transform"
+                        onError={(e) => { e.currentTarget.src = '/images/wings-crispy-6.png'; }}
+                      />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-xl font-black text-[#FFF8F0] font-tajawal">
+                      {box.nameAr}
+                    </h3>
+                    <div className="text-xs text-[#B8A99A] font-medium">
+                      {box.tagline}
+                    </div>
                   </div>
                 </div>
 

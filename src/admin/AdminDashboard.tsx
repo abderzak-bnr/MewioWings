@@ -26,7 +26,8 @@ import {
   EyeOff,
   Pencil,
   X,
-  Upload
+  Upload,
+  Printer
 } from 'lucide-react';
 
 // Play crisp audio chime when new order arrives
@@ -117,6 +118,398 @@ function resolveAdminItemName(rawId: any, menuList: any[] = []): string {
   }
 
   return strId;
+}
+
+// Dedicated 80mm High-Contrast Thermal Receipt Printing for Kitchen / POS
+function printOrderReceipt(order: any, menuList: any[] = []) {
+  if (!order) return;
+
+  // Remove any stale print iframe
+  const oldIframe = document.getElementById('wingo-thermal-receipt-iframe');
+  if (oldIframe) {
+    try {
+      oldIframe.remove();
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  const iframe = document.createElement('iframe');
+  iframe.id = 'wingo-thermal-receipt-iframe';
+  iframe.style.position = 'fixed';
+  iframe.style.top = '-9999px';
+  iframe.style.left = '-9999px';
+  iframe.style.width = '80mm';
+  iframe.style.height = '100px';
+  iframe.style.border = 'none';
+  iframe.style.opacity = '0';
+  iframe.style.pointerEvents = 'none';
+  iframe.style.zIndex = '-9999';
+
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc) return;
+
+  const orderNum = order.order_number || order.id || '---';
+  const orderDate = new Date(order.created_at || Date.now());
+  const dateStr = orderDate.toLocaleDateString('ar-DZ', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }) || orderDate.toISOString().slice(0, 10);
+  const timeStr = orderDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+  const itemsList = Array.isArray(order.items) ? order.items : [];
+  const subtotal =
+    typeof order.subtotal === 'number'
+      ? order.subtotal
+      : itemsList.reduce(
+          (acc: number, it: any) => acc + (Number(it.unitPrice || it.price || 0) * Number(it.qty || 1)),
+          0
+        );
+  const deliveryFee = typeof order.delivery_fee === 'number' ? order.delivery_fee : 0;
+  const total = typeof order.total === 'number' ? order.total : subtotal + deliveryFee;
+
+  const customerName = order.customer_name || 'زبون WINGO!';
+  const customerPhone = order.customer_phone || '---';
+  const customerAddress = order.customer_address || 'توصيل محلي — المدية';
+  const customerNotes = order.notes ? String(order.notes).trim() : '';
+
+  // Order status in Arabic
+  const statusMap: Record<string, string> = {
+    new: 'طلب جديد 🆕',
+    preparing: 'قيد التحضير 🍳',
+    delivering: 'في التوصيل 🛵',
+    completed: 'مكتمل ✅',
+    cancelled: 'ملغى ❌',
+  };
+  const orderStatusText = statusMap[order.status] || 'طلب مؤكد';
+
+  const rowsHtml = itemsList
+    .map((it: any, idx: number) => {
+      const qty = Number(it.qty) || 1;
+      const unitPrice = Number(it.unitPrice || it.price || 0);
+      const lineTotal = unitPrice * qty;
+      const title = it.title || it.boxCode || it.name || 'وجبة أجنحة';
+
+      const details: string[] = [];
+
+      if (it.wingsCount) {
+        details.push(`العدد: ${it.wingsCount} أجنحة`);
+      }
+
+      const sauce = resolveAdminItemName(it.sauceName || it.sauceId, menuList);
+      if (sauce) {
+        details.push(`الصوص: ${sauce}${it.spiceTitle ? ` (${it.spiceTitle})` : ''}`);
+      } else if (it.spiceTitle) {
+        details.push(`الحرارة: ${it.spiceTitle}`);
+      }
+
+      if (it.dipsBreakdown && Array.isArray(it.dipsBreakdown.items) && it.dipsBreakdown.items.length > 0) {
+        const dStr = it.dipsBreakdown.items
+          .map((d: any) => `${resolveAdminItemName(d.name || d.id, menuList)} (×${d.qty})`)
+          .join(' + ');
+        details.push(`صوصات ديب: ${dStr}`);
+      } else if (it.selectedDips) {
+        const arr = Object.keys(it.selectedDips).filter((k) => it.selectedDips[k] > 0);
+        if (arr.length > 0) {
+          const dStr = arr
+            .map((k) => `${resolveAdminItemName(k, menuList)} (×${it.selectedDips[k]})`)
+            .join(' + ');
+          details.push(`صوصات ديب: ${dStr}`);
+        }
+      }
+
+      if (it.resolvedSides && Array.isArray(it.resolvedSides) && it.resolvedSides.length > 0) {
+        const sStr = it.resolvedSides
+          .map((s: any) => `${resolveAdminItemName(s.name || s.id, menuList)} (×${s.qty})`)
+          .join(' + ');
+        details.push(`إضافات: ${sStr}`);
+      } else if (it.selectedSides) {
+        const arr = Object.keys(it.selectedSides).filter((k) => it.selectedSides[k] > 0);
+        if (arr.length > 0) {
+          const sStr = arr
+            .map((k) => `${resolveAdminItemName(k, menuList)} (×${it.selectedSides[k]})`)
+            .join(' + ');
+          details.push(`إضافات: ${sStr}`);
+        }
+      }
+
+      if (it.includesSummary) {
+        details.push(`محتويات: ${it.includesSummary}`);
+      }
+
+      const detailsHtml =
+        details.length > 0
+          ? `<div style="font-size: 11px; color: #222; margin-top: 3px; line-height: 1.35;">${details
+              .map((d) => `• ${d}`)
+              .join('<br>')}</div>`
+          : '';
+
+      return `
+        <tr style="border-bottom: 1px dashed #444;">
+          <td style="padding: 6px 2px; vertical-align: top; text-align: right;">
+            <div style="font-weight: 800; font-size: 13px; color: #000;">${title}</div>
+            ${detailsHtml}
+          </td>
+          <td style="padding: 6px 4px; vertical-align: top; text-align: center; font-weight: 900; font-size: 13px;">×${qty}</td>
+          <td style="padding: 6px 2px; vertical-align: top; text-align: left; font-weight: 800; font-size: 12px; white-space: nowrap;">${lineTotal.toLocaleString(
+            'fr-DZ'
+          )} دج</td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  const receiptHtml = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>وصل طلب #${orderNum} — WINGO!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    @page {
+      size: 80mm auto;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Cairo', 'Tajawal', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      direction: rtl;
+      text-align: right;
+      width: 78mm;
+      max-width: 80mm;
+      margin: 0 auto;
+      padding: 5mm 4mm 10mm;
+      background: #ffffff;
+      color: #000000;
+      font-size: 12px;
+      line-height: 1.35;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .header {
+      text-align: center;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 2px solid #000;
+    }
+    .brand-title {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      margin-bottom: 2px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #111;
+      margin-bottom: 2px;
+    }
+    .brand-city {
+      font-size: 11px;
+      color: #333;
+    }
+    .order-meta-box {
+      padding: 6px 0;
+      border-bottom: 1px dashed #000;
+      margin-bottom: 8px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+    .meta-row.highlight {
+      font-size: 16px;
+      font-weight: 900;
+      margin-bottom: 4px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid #000;
+    }
+    .customer-box {
+      background: #f4f4f4;
+      border: 1px solid #000;
+      border-radius: 4px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .customer-row {
+      margin-bottom: 3px;
+      line-height: 1.4;
+    }
+    .customer-row strong {
+      font-weight: 800;
+    }
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+    }
+    .items-table th {
+      border-top: 1.5px solid #000;
+      border-bottom: 1.5px solid #000;
+      padding: 4px 2px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .totals-box {
+      border-top: 1.5px solid #000;
+      padding-top: 6px;
+      margin-bottom: 8px;
+    }
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .grand-total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 900;
+      border-top: 2px solid #000;
+      border-bottom: 2px solid #000;
+      padding: 6px 0;
+      margin: 6px 0;
+    }
+    .payment-pill {
+      text-align: center;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 5px;
+      border: 1px dashed #000;
+      margin-bottom: 10px;
+      background: #fafafa;
+    }
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #333;
+      border-top: 1px dashed #666;
+      padding-top: 6px;
+      margin-top: 6px;
+    }
+    @media print {
+      body {
+        width: 78mm !important;
+        padding: 4mm 2mm !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand-title">🍗 WINGO!</div>
+    <div class="brand-sub">أجنحة دجاج مقرمشة — المدية</div>
+    <div class="brand-city">خدمة التوصيل السريع • وصل المطبخ / الزبون</div>
+  </div>
+
+  <div class="order-meta-box">
+    <div class="meta-row highlight">
+      <span>طلب رقم:</span>
+      <span style="direction: ltr; font-weight: 900;">#${orderNum}</span>
+    </div>
+    <div class="meta-row">
+      <span>التاريخ:</span>
+      <span>${dateStr}</span>
+    </div>
+    <div class="meta-row">
+      <span>الوقت:</span>
+      <span style="direction: ltr; display: inline-block; font-weight: 700;">${timeStr}</span>
+    </div>
+    <div class="meta-row">
+      <span>الحالة:</span>
+      <span style="font-weight: 800;">${orderStatusText}</span>
+    </div>
+  </div>
+
+  <div class="customer-box">
+    <div class="customer-row">
+      <strong>الزبون:</strong> <span>${customerName}</span>
+    </div>
+    <div class="customer-row">
+      <strong>الهاتف:</strong> <span style="direction: ltr; font-weight: 900; display: inline-block;">${customerPhone}</span>
+    </div>
+    <div class="customer-row">
+      <strong>العنوان:</strong> <span>${customerAddress}</span>
+    </div>
+    ${
+      customerNotes
+        ? `<div class="customer-row" style="color: #000; font-weight: 800; background: #e5e5e5; padding: 3px 5px; border-radius: 3px; margin-top: 4px;">
+            <strong>ملاحظات:</strong> ${customerNotes}
+          </div>`
+        : ''
+    }
+  </div>
+
+  <table class="items-table">
+    <thead>
+      <tr>
+        <th style="text-align: right;">الصنف والتفاصيل</th>
+        <th style="text-align: center; width: 35px;">الكمية</th>
+        <th style="text-align: left; width: 68px;">السعر</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
+
+  <div class="totals-box">
+    <div class="total-row">
+      <span>المجموع الفرعي:</span>
+      <span style="font-weight: 700;">${subtotal.toLocaleString('fr-DZ')} دج</span>
+    </div>
+    <div class="total-row">
+      <span>رسوم التوصيل:</span>
+      <span style="font-weight: 700;">${
+        deliveryFee > 0 ? `${deliveryFee.toLocaleString('fr-DZ')} دج` : '0 دج (مجاني)'
+      }</span>
+    </div>
+    <div class="grand-total-row">
+      <span>المجموع الإجمالي:</span>
+      <span>${total.toLocaleString('fr-DZ')} دج</span>
+    </div>
+  </div>
+
+  <div class="payment-pill">
+    طريقة الدفع: الدفع عند الاستلام (Cash on Delivery)
+  </div>
+
+  <div class="footer">
+    <div>شكراً لاختياركم WINGO! — نتمنى لكم وجبة شهية 🍗</div>
+    <div style="font-size: 10px; margin-top: 3px; color: #555;">WINGO! POS SYSTEM • وقت الطباعة: ${new Date().toLocaleTimeString(
+      'fr-FR',
+      { hour: '2-digit', minute: '2-digit' }
+    )}</div>
+  </div>
+</body>
+</html>`;
+
+  doc.open();
+  doc.write(receiptHtml);
+  doc.close();
+
+  // Trigger print after rendering
+  setTimeout(() => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch (err) {
+      console.error('Receipt print error:', err);
+    }
+  }, 350);
 }
 
 function compressImageToWebP(file: File): Promise<Blob> {
@@ -1158,6 +1551,40 @@ export default function AdminDashboard() {
                           <Phone size={14} />
                           <span>اتصال</span>
                         </a>
+
+                        {/* Print Receipt Button (اطبع الآن) */}
+                        <button
+                          type="button"
+                          onClick={() => printOrderReceipt(order, menuItems)}
+                          title="طباعة وصل كيتشن / حراري 80mm للطلب"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '8px 14px',
+                            backgroundColor: '#FF7A00',
+                            border: '1px solid #FF7A00',
+                            borderRadius: '10px',
+                            color: '#FFFFFF',
+                            fontSize: '12px',
+                            fontWeight: 900,
+                            cursor: 'pointer',
+                            fontFamily: "'Cairo', sans-serif",
+                            boxShadow: '0 4px 12px rgba(255,122,0,0.25)',
+                            transition: 'all 0.15s ease',
+                          }}
+                          onMouseEnter={(e: any) => {
+                            e.currentTarget.style.backgroundColor = '#E56D00';
+                            e.currentTarget.style.transform = 'translateY(-1px)';
+                          }}
+                          onMouseLeave={(e: any) => {
+                            e.currentTarget.style.backgroundColor = '#FF7A00';
+                            e.currentTarget.style.transform = 'translateY(0)';
+                          }}
+                        >
+                          <Printer size={15} />
+                          <span>اطبع الآن</span>
+                        </button>
                       </div>
                     </div>
                   );
