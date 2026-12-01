@@ -22,12 +22,14 @@ export default function CartTotalFlow({ initialTotal = 0 }) {
 
   return (
     <span
+      className="tabular-nums"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         direction: 'ltr',
         fontVariantNumeric: 'tabular-nums',
-        fontFamily: 'monospace, var(--font-cairo)',
+        fontFeatureSettings: '"tnum"',
+        fontFamily: 'var(--font-cairo), system-ui, sans-serif',
         fontWeight: 900,
         fontSize: '13.5px',
         color: '#FFFFFF'
@@ -35,9 +37,12 @@ export default function CartTotalFlow({ initialTotal = 0 }) {
     >
       <NumberFlow
         value={total}
+        locales="fr-FR"
+        format={{ useGrouping: true, maximumFractionDigits: 0 }}
         suffix=" دج"
         style={{
           fontVariantNumeric: 'tabular-nums',
+          fontFeatureSettings: '"tnum"',
           direction: 'ltr'
         }}
       />

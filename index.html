@@ -4,7 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#FF7A00" />
-  <title>WINGO! — Build Your Wings | صمّم وجبتك (المدية)</title>
+  <title>WINGO! — صمّم وجبتك | أجنحة دجاج مقرمشة في المدية</title>
+  <meta name="description" content="اطلب أجنحة الدجاج المقرمشة والوجبات الجاهزة طازجة وساخنة مع توصيل سريع داخل المدينة في المدية." />
+
+  <!-- PWA & Icons -->
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+  <!-- Arabic Open Graph -->
+  <meta property="og:title" content="WINGO! — صمّم وجبتك | أجنحة دجاج مقرمشة في المدية" />
+  <meta property="og:description" content="صمّم وجبة الأجنحة كما تحب مع الصوصات والبطاطا المقلية، أو اختر من البوكسات الجاهزة مع توصيل سريع داخل المدينة." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ar_DZ" />
+  <meta property="og:image" content="/logo.webp" />
   
   <!-- Google Font: Cairo -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -50,6 +63,19 @@
       input, textarea, select, .form-input, .form-textarea {
         font-size: 16px !important;
       }
+    }
+
+    /* Dark-mode browser autofill override */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    textarea:-webkit-autofill,
+    textarea:-webkit-autofill:hover,
+    textarea:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px #1C1C23 inset !important;
+      -webkit-text-fill-color: #FFFFFF !important;
+      caret-color: #FFFFFF !important;
+      transition: background-color 5000s ease-in-out 0s;
     }
 
     :root {
@@ -154,6 +180,7 @@
       -webkit-overflow-scrolling: touch;
       scroll-behavior: smooth;
       position: relative;
+      padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
     }
 
     /* Hide scrollbars inside customer storefront only (preserve visible desktop scrollbar in /admin) */
@@ -170,11 +197,14 @@
       padding: 12px 18px 8px;
       z-index: 30;
       position: relative;
+      gap: 10px;
     }
 
     .icon-btn {
-      width: 38px;
-      height: 38px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
       border-radius: 50%;
       background: #3D1408;
       border: 1px solid var(--border-subtle);
@@ -189,6 +219,57 @@
     .icon-btn:active {
       transform: scale(0.92);
       background: #2B0D05;
+    }
+
+    .active-order-dot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 2px solid #3D1408;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: activeOrderPulse 2s infinite;
+      pointer-events: none;
+    }
+    @keyframes activeOrderPulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .header-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: #16161B;
+      border: 1px solid #2B2B36;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-top: 4px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .header-status-pill.is-closed {
+      background: #2A1215;
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #FCA5A5;
+    }
+    .header-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10B981;
+      flex-shrink: 0;
+    }
+    .header-status-pill.is-closed .header-status-dot {
+      background: #EF4444;
     }
 
     .header-actions {
@@ -226,8 +307,8 @@
       line-height: 1.1;
     }
     .brand-subtitle {
-      font-size: 10.5px;
-      color: #3D1408;
+      font-size: 12px;
+      color: #2B0D05;
       font-weight: 800;
       line-height: 1.3;
       margin-top: 2px;
@@ -267,12 +348,12 @@
     .header-headline {
       font-size: 18px;
       font-weight: 900;
-      color: #3D1408;
+      color: #2B0D05;
       line-height: 1.35;
     }
     .header-tagline {
-      font-size: 11px;
-      color: #4A190B;
+      font-size: 12px;
+      color: #2B0D05;
       font-weight: 700;
       line-height: 1.4;
     }
@@ -918,17 +999,18 @@
       transition-duration: 100ms;
     }
 
-    .item-circle {
+    .item-circle,
+    .dip-thumb {
       width: 66px;
       height: 66px;
       border-radius: 50%;
-      background: #3D1408;
-      border: 2px solid #5C200E;
+      background: radial-gradient(circle at 50% 45%, #1E1E28 0%, #121218 72%, #0B0B0F 100%);
+      border: 2px solid #2B2B36;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 10px rgba(61, 20, 8, 0.35);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7), 0 4px 10px rgba(61, 20, 8, 0.35);
       transition: border-color 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
       overflow: visible;
       will-change: transform, border-color, box-shadow;
@@ -947,7 +1029,7 @@
     }
     .item-card.selected .item-circle {
       border-color: #FFF8F0;
-      box-shadow: 0 0 0 2px #5C200E, 0 4px 14px rgba(61, 20, 8, 0.4);
+      box-shadow: 0 0 0 2px #FF7A00, inset 0 2px 6px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(61, 20, 8, 0.45);
       transform: scale(1.04);
       animation: sauceCircleFeedback 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -1008,9 +1090,9 @@
     }
 
     .item-name {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 800;
-      color: #3D1408;
+      color: #2B0D05;
       margin-top: 6px;
       line-height: 1.4;
       padding: 1px 0;
@@ -1021,17 +1103,24 @@
     }
 
     .item-price {
-      font-size: 11px;
-      font-weight: 500;
-      color: rgba(255, 248, 240, 0.90);
-      margin-top: 2px;
-      line-height: 1.3;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #FFF8F0;
+      background: #2B0D05;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      margin-top: 3px;
+      line-height: 1.35;
       letter-spacing: 0.01em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     .item-price.free {
-      color: #FFF8F0;
-      font-weight: 500;
-      opacity: 0.95;
+      background: #16161B;
+      color: #A7F3D0;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-weight: 800;
     }
 
     /* Wings Quantity Selector Bar */
@@ -1133,18 +1222,20 @@
       color: #FFF8F0;
       border: 1.5px solid #5C200E;
       border-radius: 9999px;
-      padding: 0 16px;
-      font-size: 14px;
+      padding: 0 14px;
+      font-size: 13.5px;
       font-weight: 900;
       font-family: var(--font-cairo);
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       box-shadow: 0 8px 24px rgba(61, 20, 8, 0.35), inset 0 1px 1px rgba(255, 248, 240, 0.15);
       transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, flex 300ms cubic-bezier(0.16, 1, 0.3, 1);
       white-space: nowrap;
       margin-bottom: 0;
+      overflow: hidden;
     }
     .cta-button:hover {
       background: #2B0D05;
@@ -1157,14 +1248,21 @@
     }
     .cta-button .cta-text {
       white-space: nowrap;
-      font-size: 14px;
-      font-weight: 900;
+      font-size: 13px;
+      font-weight: 800;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #FFF8F0;
     }
     #ctaPriceText {
       white-space: nowrap;
+      flex-shrink: 0;
       font-size: 14px;
       font-weight: 900;
-      font-family: monospace, var(--font-cairo);
+      font-family: var(--font-cairo), system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
       direction: ltr;
       display: inline-flex;
       align-items: center;
@@ -1209,12 +1307,21 @@
 
     /* State B (Cart Has Items): smoothly expanded */
     .bottom-action-bar.has-cart-items .split-cart-btn {
-      max-width: 150px;
-      padding: 0 13px;
+      max-width: 144px;
+      padding: 0 12px;
       opacity: 1;
       pointer-events: auto;
       border-width: 1.5px;
       transform: scale(1);
+    }
+    @media (max-width: 390px) {
+      .bottom-action-bar.has-cart-items .split-cart-btn {
+        max-width: 128px;
+        padding: 0 10px;
+      }
+      .cta-button {
+        padding: 0 12px;
+      }
     }
 
     .split-cart-btn:hover {
@@ -1254,7 +1361,9 @@
     .split-cart-price {
       font-size: 13.5px;
       font-weight: 900;
-      font-family: monospace, var(--font-cairo);
+      font-family: var(--font-cairo), system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
       color: #FFFFFF;
       white-space: nowrap;
       direction: ltr;
@@ -1314,14 +1423,14 @@
     }
 
     .ready-box-card {
-      background: #3D1408;
-      border: 1px solid #5C200E;
+      background: #16161B;
+      border: 1px solid #2B2B36;
       border-radius: 22px;
       padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      box-shadow: 0 6px 18px rgba(61, 20, 8, 0.35);
+      box-shadow: 0 6px 18px rgba(11, 11, 15, 0.35);
       position: relative;
       overflow: hidden;
       transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.22s ease;
@@ -1330,7 +1439,7 @@
     .ready-box-card:hover {
       border-color: #FF7A00;
       transform: translateY(-3px) translateZ(0);
-      box-shadow: 0 12px 28px rgba(61, 20, 8, 0.45);
+      box-shadow: 0 12px 28px rgba(11, 11, 15, 0.45);
     }
     .ready-box-card:active {
       transform: translateY(-1px) scale(0.99) translateZ(0);
@@ -1345,17 +1454,17 @@
       font-size: 12px;
       font-weight: 900;
       color: #FFF8F0;
-      background: #2B0D05;
+      background: #1C1C23;
       padding: 3px 10px;
       border-radius: 9999px;
-      border: 1px solid #5C200E;
+      border: 1px solid #2E2E3A;
     }
     .box-badge {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 800;
       color: #FF9433;
-      background: rgba(255, 122, 0, 0.15);
-      padding: 3px 8px;
+      background: rgba(255, 122, 0, 0.16);
+      padding: 3px 10px;
       border-radius: 9999px;
     }
 
@@ -1368,15 +1477,16 @@
       width: 72px;
       height: 72px;
       border-radius: 18px;
-      background: #2B0D05;
+      background: radial-gradient(circle at 50% 45%, #1E1E28 0%, #121218 80%);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      border: 1px solid #5C200E;
+      border: 1px solid #2B2B36;
       overflow: hidden;
       padding: 4px;
-      box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.45);
+      position: relative;
     }
     .box-card-img {
       width: 100%;
@@ -1384,23 +1494,24 @@
       object-fit: contain;
       border-radius: 14px;
       display: block;
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
     }
     .ready-box-card:hover .box-card-img {
       transform: scale(1.08);
     }
     .box-text-wrap {
       flex: 1;
+      min-width: 0;
     }
     .box-title {
       font-size: 16px;
       font-weight: 800;
-      color: #FFF8F0;
+      color: #FFFFFF;
       line-height: 1.35;
     }
     .box-desc {
-      font-size: 11.5px;
-      color: var(--text-muted);
+      font-size: 12.5px;
+      color: #CBD5E1;
       margin-top: 3px;
       line-height: 1.45;
     }
@@ -1412,11 +1523,11 @@
       margin-top: 6px;
     }
     .box-content-pill {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 700;
-      color: #F1F5F9;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: #E2E8F0;
+      background: #1C1C23;
+      border: 1px solid #2E2E3A;
       padding: 2px 8px;
       border-radius: 6px;
     }
@@ -1425,35 +1536,38 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-top: 8px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
     .box-price {
       font-size: 17px;
       font-weight: 900;
-      color: #FF7A00;
+      color: #FF8C1A;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
     }
     .box-action-btn {
-      background: #5C200E;
-      color: #FFF8F0;
-      border: 1px solid #732912;
+      background: #FF7A00;
+      color: #16161B;
+      border: 1px solid #FF9433;
+      min-height: 44px;
       padding: 8px 16px;
       border-radius: 9999px;
-      font-size: 12px;
-      font-weight: 800;
+      font-size: 13px;
+      font-weight: 900;
       font-family: var(--font-cairo);
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 6px;
       transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease, box-shadow 0.2s ease;
-      box-shadow: 0 4px 12px rgba(61, 20, 8, 0.3);
+      box-shadow: 0 4px 12px rgba(255, 122, 0, 0.28);
       will-change: transform;
     }
     .box-action-btn:hover {
-      background: #3D1408;
+      background: #FF8C1A;
       transform: translateY(-1px) translateZ(0);
-      box-shadow: 0 6px 16px rgba(61, 20, 8, 0.45);
+      box-shadow: 0 6px 16px rgba(255, 122, 0, 0.4);
     }
     .box-action-btn:active {
       transform: scale(0.94) translateZ(0);
@@ -1583,29 +1697,30 @@
       flex: 1;
     }
     .delivery-banner-title {
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 800;
-      color: #FFF8F0;
+      color: #FFFFFF;
       line-height: 1.35;
     }
     .delivery-banner-subtitle {
-      font-size: 11px;
-      color: #E2D3C4;
+      font-size: 12px;
+      color: #CBD5E1;
       margin-top: 2px;
       line-height: 1.4;
     }
     .badge-price {
-      color: #F97316;
+      color: #FF9433;
       font-weight: 900;
+      font-variant-numeric: tabular-nums;
     }
 
     .drawer-summary-card {
-      background: #4A190B;
+      background: #16161B;
       border-radius: 18px;
       padding: 14px 16px;
-      border: 1px solid rgba(255, 248, 240, 0.15);
+      border: 1px solid #2B2B36;
       margin-bottom: 14px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
     }
     .drawer-item-row {
       display: flex;
@@ -1613,37 +1728,38 @@
       justify-content: space-between;
       font-size: 13px;
       padding: 7px 0;
-      border-bottom: 1px solid rgba(255, 248, 240, 0.1);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
     .drawer-item-row:last-child {
       border-bottom: none;
     }
     .drawer-item-label {
-      color: #E2D3C4;
+      color: #CBD5E1;
     }
     .drawer-item-value {
       font-weight: 700;
-      color: #FFF8F0;
+      color: #FFFFFF;
       text-align: end;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Customer Form */
     .customer-form-section {
-      background: #2B0D05;
-      border: 1px solid rgba(255, 248, 240, 0.15);
+      background: #16161B;
+      border: 1px solid #2B2B36;
       border-radius: 18px;
       padding: 16px;
       margin-bottom: 16px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
     }
     .form-title-row {
       display: flex;
       align-items: center;
       gap: 9px;
       margin-bottom: 14px;
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 800;
-      color: #FFF8F0;
+      color: #FFFFFF;
     }
     .form-title-icon-wrap {
       width: 28px;
@@ -1667,32 +1783,32 @@
       margin-bottom: 0;
     }
     .form-label {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
-      color: #FFF8F0;
+      color: #FFFFFF;
       display: block;
       margin-bottom: 6px;
     }
     .req-star {
-      color: #EF4444;
+      color: #F87171;
       font-weight: 900;
       margin-inline-start: 2px;
     }
     .form-hint {
-      font-size: 10.5px;
-      color: #E2D3C4;
+      font-size: 12px;
+      color: #CBD5E1;
       font-weight: 500;
       margin-inline-start: 6px;
     }
 
     .form-input, .form-textarea {
       width: 100%;
-      background: #1D0903;
-      border: 1.5px solid rgba(255, 248, 240, 0.18);
+      background: #1C1C23;
+      border: 1.5px solid #2E2E3A;
       border-radius: 12px;
       padding: 12px 14px;
       font-size: 16px !important;
-      color: #FFF8F0;
+      color: #FFFFFF;
       font-family: var(--font-cairo);
       outline: none;
       text-align: right;
@@ -1700,34 +1816,59 @@
       box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
     }
     .form-input::placeholder, .form-textarea::placeholder {
-      color: rgba(255, 248, 240, 0.45);
-      font-size: 14px;
+      color: #B4BAC5;
+      opacity: 0.78;
+      font-size: 13.5px;
     }
     #customerPhoneInput {
       direction: ltr;
-      text-align: right;
+      text-align: left;
       unicode-bidi: plaintext;
     }
     .form-input:focus, .form-textarea:focus {
-      border-color: #F97316;
-      background: #220B04;
-      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25), inset 0 2px 4px rgba(0, 0, 0, 0.2);
+      border-color: #FF7A00;
+      background: #1C1C23;
+      box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.25), inset 0 2px 4px rgba(0, 0, 0, 0.2);
     }
     .form-input.input-error, .form-textarea.input-error {
       border-color: #EF4444 !important;
-      background: rgba(239, 68, 68, 0.08);
+      background: rgba(239, 68, 68, 0.1);
       box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25) !important;
     }
     .form-error-msg {
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 700;
-      color: #F87171;
-      margin-top: 4px;
+      color: #FCA5A5;
+      margin-top: 6px;
       display: none;
+      line-height: 1.45;
     }
     .form-error-msg.visible {
       display: block;
       animation: fadeInError 0.2s ease;
+    }
+    .address-delivery-notice {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(255, 122, 0, 0.12);
+      border: 1px solid rgba(255, 122, 0, 0.32);
+      color: #CBD5E1;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+    .address-delivery-notice svg {
+      color: #FF9433;
+      flex-shrink: 0;
+    }
+    .address-delivery-notice strong {
+      color: #FF9433;
+      font-weight: 900;
     }
     @keyframes fadeInError {
       from { opacity: 0; transform: translateY(-2px); }
@@ -1776,9 +1917,9 @@
 
     .restaurant-footer-note {
       text-align: center;
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 10px;
+      font-size: 12px;
+      color: #CBD5E1;
+      margin-top: 12px;
     }
 
     /* Order Confirmation Success Screen */
@@ -2257,20 +2398,21 @@
       margin-bottom: 6px;
     }
     .empty-subtitle {
-      font-size: 12px;
-      color: var(--text-muted);
+      font-size: 13px;
+      color: #CBD5E1;
       margin-bottom: 20px;
-      max-width: 240px;
+      max-width: 260px;
       line-height: 1.5;
     }
     .empty-back-btn {
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       color: #FFFFFF;
       font-family: var(--font-cairo);
       font-size: 13px;
       font-weight: 800;
-      padding: 9px 22px;
+      min-height: 44px;
+      padding: 10px 22px;
       border-radius: 9999px;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -2282,8 +2424,8 @@
 
     /* Cart Item Card */
     .cart-item-card {
-      background: #2B0D05;
-      border: 1px solid rgba(255, 248, 240, 0.15);
+      background: #1C1C23;
+      border: 1px solid #2E2E3A;
       border-radius: 18px;
       padding: 13px 15px;
       margin-bottom: 12px;
@@ -2294,7 +2436,7 @@
       transition: border-color 0.2s ease;
     }
     .cart-item-card:hover {
-      border-color: rgba(255, 248, 240, 0.25);
+      border-color: rgba(255, 122, 0, 0.45);
     }
     .cart-item-card:last-child {
       margin-bottom: 0;
@@ -2306,62 +2448,65 @@
       gap: 8px;
     }
     .cart-item-title {
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 900;
-      color: #FFF8F0;
+      color: #FFFFFF;
     }
     .cart-item-price {
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 900;
-      color: #F97316;
+      color: #FF9433;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
     .cart-item-details {
-      font-size: 11.5px;
-      color: #E2D3C4;
-      line-height: 1.5;
-      background: #1D0903;
+      font-size: 12px;
+      color: #CBD5E1;
+      line-height: 1.55;
+      background: #121218;
       padding: 8px 10px;
       border-radius: 10px;
-      border: 1px solid rgba(255, 248, 240, 0.08);
+      border: 1px solid #2B2B36;
     }
     .cart-item-controls {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding-top: 6px;
-      border-top: 1px solid rgba(255, 248, 240, 0.1);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
     .cart-stepper {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       direction: ltr;
-      background: #1D0903;
-      border: 1px solid rgba(255, 248, 240, 0.2);
+      background: #121218;
+      border: 1px solid #2E2E3A;
       border-radius: 9999px;
-      padding: 3px 6px;
+      padding: 2px 4px;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
     }
     .cart-stepper-btn {
-      background: #4A190B;
-      border: 1px solid rgba(255, 248, 240, 0.22);
-      color: #FFF8F0;
-      width: 28px;
-      height: 28px;
+      background: #252530;
+      border: 1px solid #3B3B4A;
+      color: #FFFFFF;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 900;
       border-radius: 50%;
       transition: all 0.15s ease;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     }
     .cart-stepper-btn:hover {
-      background: #5C200E;
-      border-color: rgba(255, 248, 240, 0.4);
+      background: #323240;
+      border-color: #FF7A00;
       color: #FFFFFF;
     }
     .cart-stepper-btn:active {
@@ -2370,21 +2515,22 @@
       color: #FFFFFF;
     }
     .cart-qty-value {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 900;
-      color: #FFF8F0;
-      min-width: 18px;
+      color: #FFFFFF;
+      min-width: 24px;
       text-align: center;
+      font-variant-numeric: tabular-nums;
     }
     .cart-item-delete {
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(248, 113, 113, 0.3);
-      color: #F87171;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #FCA5A5;
       cursor: pointer;
       padding: 6px;
-      min-width: 34px;
-      min-height: 34px;
-      border-radius: 10px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2928,11 +3074,525 @@
       margin-top: 4px;
     }
     .receipt-thankyou {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 800;
-      color: #52525B;
+      color: #3F3F46;
       text-align: center;
       margin-top: 8px;
+    }
+
+    /* ==========================================================
+       IMAGE SKELETON SHIMMER & SMOOTH FADE-IN
+       ========================================================== */
+    .img-skeleton-wrap {
+      position: relative;
+      overflow: hidden;
+    }
+    .img-skeleton-wrap.is-loading::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #16161B 0%, #252530 50%, #16161B 100%);
+      background-size: 200% 100%;
+      animation: wingoImgShimmer 1.2s ease-in-out infinite;
+      z-index: 1;
+      pointer-events: none;
+    }
+    @keyframes wingoImgShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .skeleton-img {
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      position: relative;
+      z-index: 2;
+    }
+    .skeleton-img.is-loaded {
+      opacity: 1;
+    }
+
+    /* ==========================================================
+       SOCIAL PROOF STRIP (Minimal & Credible)
+       ========================================================== */
+    .social-proof-strip {
+      margin: 4px 0 8px;
+      padding: 12px;
+      border-radius: 18px;
+      background: #16161B;
+      border: 1px solid #2B2B36;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(11, 11, 15, 0.25);
+    }
+    .social-proof-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .social-rating-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 900;
+      color: #FFFFFF;
+      font-variant-numeric: tabular-nums;
+    }
+    .social-orders-stat {
+      font-size: 12px;
+      font-weight: 700;
+      color: #CBD5E1;
+      font-variant-numeric: tabular-nums;
+    }
+    .social-quotes-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 390px) {
+      .social-quotes-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .social-quote-card {
+      background: #1C1C23;
+      border: 1px solid #2E2E3A;
+      border-radius: 12px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .social-quote-text {
+      font-size: 12px;
+      color: #E2E8F0;
+      line-height: 1.45;
+      font-weight: 600;
+    }
+    .social-quote-author {
+      font-size: 12px;
+      color: #B4BAC5;
+      font-weight: 800;
+    }
+
+    /* ==========================================================
+       DRAWER 2-TAB SWITCHER (السلة | طلباتي)
+       ========================================================== */
+    .drawer-tabs-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: #16161B;
+      border: 1px solid #2B2B36;
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+    .drawer-tab-btn {
+      min-height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #CBD5E1;
+      font-size: 13.5px;
+      font-weight: 800;
+      font-family: var(--font-cairo);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+    }
+    .drawer-tab-btn.active {
+      background: #FF7A00;
+      color: #16161B;
+      font-weight: 900;
+      box-shadow: 0 3px 10px rgba(255, 122, 0, 0.35);
+    }
+    .drawer-tab-badge {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .drawer-tab-btn.active .drawer-tab-badge {
+      background: #16161B;
+      color: #FFFFFF;
+    }
+
+    /* ==========================================================
+       PROMO / COUPON INPUT
+       ========================================================== */
+    .promo-coupon-wrap {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .promo-label {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #CBD5E1;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .promo-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .promo-input {
+      flex: 1;
+      min-width: 0;
+      background: #1C1C23;
+      border: 1.5px solid #2E2E3A;
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-height: 44px;
+      color: #FFFFFF;
+      font-size: 14px !important;
+      font-weight: 700;
+      font-family: var(--font-cairo);
+      text-transform: uppercase;
+      direction: ltr;
+      text-align: left;
+    }
+    .promo-input::placeholder {
+      color: #B4BAC5;
+      opacity: 0.78;
+      text-transform: none;
+      direction: rtl;
+      text-align: right;
+    }
+    .promo-input:focus {
+      border-color: #FF7A00;
+    }
+    .promo-apply-btn {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid #FF9433;
+      background: #FF7A00;
+      color: #16161B;
+      font-size: 13px;
+      font-weight: 900;
+      font-family: var(--font-cairo);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .promo-apply-btn.is-remove {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #FCA5A5;
+    }
+    .promo-apply-btn:active {
+      transform: scale(0.96);
+    }
+    .promo-feedback {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+    .promo-feedback.is-success {
+      color: #34D399;
+    }
+    .promo-feedback.is-error {
+      color: #FCA5A5;
+    }
+
+    /* ==========================================================
+       NETWORK / ORDER ERROR BANNER + RETRY
+       ========================================================== */
+    .order-error-banner {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .order-error-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      color: #FECACA;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .order-error-top svg {
+      color: #F87171;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .order-error-retry-btn {
+      align-self: flex-start;
+      min-height: 44px;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      background: #EF4444;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 900;
+      font-family: var(--font-cairo);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .order-error-retry-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ==========================================================
+       MY ORDERS & 3-STEP ORDER TRACKING CARDS
+       ========================================================== */
+    .orders-tab-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .orders-tab-heading {
+      font-size: 14px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+    .orders-refresh-btn {
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      background: #1C1C23;
+      border: 1px solid #2E2E3A;
+      color: #CBD5E1;
+      font-size: 12px;
+      font-weight: 800;
+      font-family: var(--font-cairo);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .orders-refresh-btn:active {
+      transform: scale(0.95);
+    }
+    .tracking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tracking-order-card {
+      background: #16161B;
+      border: 1px solid #2B2B36;
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    }
+    .tracking-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tracking-order-num {
+      font-size: 13px;
+      font-weight: 900;
+      color: #FF9433;
+      background: #1C1C23;
+      border: 1px solid #2E2E3A;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+    }
+    .tracking-order-date {
+      font-size: 12px;
+      color: #CBD5E1;
+      font-weight: 600;
+    }
+    .tracking-status-badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: rgba(255, 122, 0, 0.16);
+      color: #FF9433;
+      border: 1px solid rgba(255, 122, 0, 0.35);
+    }
+    .tracking-status-badge.is-preparing {
+      background: rgba(245, 158, 11, 0.18);
+      color: #FCD34D;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .tracking-status-badge.is-delivering {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6EE7B7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+    .tracking-status-badge.is-cancelled {
+      background: rgba(239, 68, 68, 0.18);
+      color: #FCA5A5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+    .tracking-stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #1C1C23;
+      border: 1px solid #2E2E3A;
+      border-radius: 14px;
+      padding: 10px 8px;
+    }
+    .tracking-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      position: relative;
+    }
+    .tracking-step-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #121218;
+      border: 1.5px solid #2E2E3A;
+      color: #B4BAC5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .tracking-step.is-done .tracking-step-circle {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: #10B981;
+      color: #34D399;
+    }
+    .tracking-step.is-current .tracking-step-circle {
+      background: #FF7A00;
+      border-color: #FF9433;
+      color: #16161B;
+      box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.25);
+    }
+    .tracking-step-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #B4BAC5;
+      line-height: 1.3;
+    }
+    .tracking-step.is-done .tracking-step-label,
+    .tracking-step.is-current .tracking-step-label {
+      color: #FFFFFF;
+      font-weight: 800;
+    }
+    .tracking-eta-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: #A7F3D0;
+      font-weight: 700;
+    }
+    .tracking-items-summary {
+      background: #121218;
+      border: 1px solid #2B2B36;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      color: #CBD5E1;
+    }
+    .tracking-item-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .tracking-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6px;
+      margin-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-weight: 900;
+      color: #FFFFFF;
+      font-size: 13.5px;
+    }
+    .tracking-total-val {
+      color: #FF9433;
+      font-variant-numeric: tabular-nums;
+    }
+    .tracking-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .tracking-wa-btn,
+    .tracking-reorder-btn,
+    .empty-reorder-btn {
+      min-height: 44px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      font-family: var(--font-cairo);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .tracking-wa-btn {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6EE7B7;
+    }
+    .tracking-reorder-btn,
+    .empty-reorder-btn {
+      background: #FF7A00;
+      border: 1px solid #FF9433;
+      color: #16161B;
+      font-weight: 900;
+    }
+    .empty-reorder-btn {
+      border-radius: 9999px;
+      padding: 10px 22px;
+      margin-top: 10px;
+    }
+    .tracking-wa-btn:active,
+    .tracking-reorder-btn:active,
+    .empty-reorder-btn:active {
+      transform: scale(0.96);
     }
 
   </style>
@@ -3015,23 +3675,28 @@
         <div class="brand-title-wrap">
           <img src="/logo.webp" alt="WINGO!" class="header-brand-logo" onerror="this.onerror=null; this.src='/public/logo.webp';" />
           <div class="brand-subtitle">المدية، الجزائر</div>
+          <div class="header-status-pill" id="headerStatusPill" aria-live="polite">
+            <span class="header-status-dot" aria-hidden="true"></span>
+            <span id="headerStatusText">مفتوح الآن • 25–35 د</span>
+          </div>
         </div>
 
         <div class="header-actions">
-          <button class="icon-btn" onclick="handleResetMenu()" title="إعادة تعيين" aria-label="إعادة تعيين">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="icon-btn" id="btnResetMenu" onclick="handleResetMenu()" title="إعادة تعيين الوجبة" aria-label="إعادة تعيين الوجبة">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="1 4 1 10 7 10"></polyline>
               <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
             </svg>
           </button>
 
-          <button class="icon-btn" onclick="openOrderDrawer()" title="السلة" aria-label="السلة">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <button type="button" class="icon-btn" id="headerCartBtn" onclick="openOrderDrawer()" title="السلة وطلباتي" aria-label="السلة وطلباتي">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
               <line x1="3" y1="6" x2="21" y2="6"></line>
               <path d="M16 10a4 4 0 0 1-8 0"></path>
             </svg>
             <div class="cart-badge" id="cartBadgeCount">1</div>
+            <span class="active-order-dot" id="activeOrderDot" style="display: none;" aria-hidden="true"></span>
           </button>
         </div>
       </div>
@@ -3112,8 +3777,8 @@
                 <div class="wings-contact-shadow" id="wingsContactShadow"></div>
 
                 <div class="main-plate-wrap" id="mainPlateWrap">
-                  <!-- Single Clean Real PNG Image (Snappy Pop-In Animation, Zero Ghosting) -->
-                  <img id="realWingImg" class="real-wing-overlay" src="/images/wings-crispy-6.png" alt="Chicken Wings" 
+                  <!-- Single Clean Real WebP Image (Snappy Pop-In Animation, Zero Ghosting) -->
+                  <img id="realWingImg" class="real-wing-overlay" src="/images/wings-crispy-6.webp" alt="Chicken Wings" 
                        width="215" height="180"
                        fetchpriority="high"
                        decoding="async"
@@ -3241,6 +3906,29 @@
           </div>
         </div>
 
+        <!-- Minimal Credible Social Proof Strip -->
+        <aside class="social-proof-strip" aria-label="تقييمات الزبائن">
+          <div class="social-proof-header">
+            <div class="social-rating-pill">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              <span>4.9</span>
+            </div>
+            <span class="social-orders-stat">+1 240 طلب مكتمل في المدية</span>
+          </div>
+          <div class="social-quotes-grid">
+            <div class="social-quote-card">
+              <p class="social-quote-text">"الأجنحة توصل ساخنة ومقرمشة مع الصوص الجزائرية — أحسن وجبة في المدية."</p>
+              <span class="social-quote-author">أمين ب. • طلب مؤكد</span>
+            </div>
+            <div class="social-quote-card">
+              <p class="social-quote-text">"التوصيل سريع والصوصات الجانبية غنية، خاصة الباربكيو والرانش."</p>
+              <span class="social-quote-author">سارة م. • طلب مؤكد</span>
+            </div>
+          </div>
+        </aside>
+
       </section>
     </div>
 
@@ -3255,9 +3943,9 @@
 
     <!-- 3. Bottom Split Action Bar (Anchored at the bottom of the locked flex shell) -->
     <div class="bottom-action-bar" id="bottomActionBar">
-      <button class="cta-button" id="btnAddToCart" onclick="handleAddToCart(event)" type="button">
-        <span class="cta-text">أضف إلى السلة</span>
-        <span id="ctaPriceText">850 دج</span>
+      <button class="cta-button" id="btnAddToCart" onclick="handleAddToCart(event)" type="button" aria-label="أضف الوجبة إلى السلة">
+        <span class="cta-text" id="ctaSummaryText">أضف إلى السلة • 6 قطع · كريسبي</span>
+        <span id="ctaPriceText">650 دج</span>
       </button>
       <button class="split-cart-btn" id="btnSplitCart" onclick="openOrderDrawer()" aria-label="عرض سلة الطلبات" type="button">
         <div class="split-cart-icon-wrap">
@@ -3299,8 +3987,8 @@
 
       <div class="drawer-header">
         <h2 class="drawer-title" id="readyModalTitle">تخصيص البوكس</h2>
-        <button class="icon-btn" onclick="closeReadyBoxModal()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="icon-btn" id="closeReadyModalBtn" onclick="closeReadyBoxModal()" aria-label="إغلاق نافذة تخصيص البوكس">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -3308,18 +3996,18 @@
       </div>
 
       <!-- Ready Box Preview Banner -->
-      <div id="readyModalPreviewBanner" style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 12px; background: #2B0D05; border: 1px solid #5C200E; border-radius: 16px;">
-        <div style="width: 52px; height: 52px; border-radius: 12px; background: #1C1411; border: 1px solid #5C200E; padding: 2px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;">
-          <img id="readyModalImg" src="/images/wings-crispy-6.png" alt="Meal Preview" style="width: 100%; height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='/images/wings-crispy-6.png';" />
+      <div id="readyModalPreviewBanner" style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 12px; background: #16161B; border: 1px solid #2B2B36; border-radius: 16px;">
+        <div class="img-skeleton-wrap is-loading" style="width: 56px; height: 56px; border-radius: 12px; background: radial-gradient(circle at 50% 45%, #1E1E28 0%, #121218 80%); border: 1px solid #2B2B36; padding: 3px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+          <img id="readyModalImg" class="skeleton-img" src="/images/wings-crispy-6.webp" alt="معاينة الوجبة" style="width: 100%; height: 100%; object-fit: contain;" onload="handleThumbImgLoad(this)" onerror="handleThumbImgError(this, '/images/wings-crispy-6.webp')" />
         </div>
         <div style="flex: 1; min-width: 0;">
-          <p id="readyModalSubtitle" style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin: 0;"></p>
+          <p id="readyModalSubtitle" style="font-size: 12.5px; color: #CBD5E1; line-height: 1.45; margin: 0;"></p>
         </div>
       </div>
 
       <!-- Sauce Choice -->
       <div style="margin-bottom: 14px;">
-        <label style="font-size: 12px; font-weight: 800; color: #FFFFFF; display: block; margin-bottom: 8px;">
+        <label style="font-size: 13px; font-weight: 800; color: #FFFFFF; display: block; margin-bottom: 8px;">
           اختر صوص الأجنحة:
         </label>
         <div id="readySauceOptions" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;"></div>
@@ -3327,7 +4015,7 @@
 
       <!-- Spice Level -->
       <div style="margin-bottom: 14px;">
-        <label style="font-size: 12px; font-weight: 800; color: #FFFFFF; display: block; margin-bottom: 8px;">
+        <label style="font-size: 13px; font-weight: 800; color: #FFFFFF; display: block; margin-bottom: 8px;">
           اختر درجة الحرارة:
         </label>
         <div id="readySpiceOptions" style="display: flex; gap: 6px;"></div>
@@ -3347,115 +4035,180 @@
     <div class="drawer-panel" id="orderDrawerPanel">
       <div class="drawer-handle"></div>
 
-      <!-- State 1: Active Checkout Form & Itemized Review -->
-      <div id="drawerCheckoutState">
-        <div class="drawer-header">
-          <h2 class="drawer-title">ملخص طلبك</h2>
-          <button class="icon-btn" onclick="closeOrderDrawer()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Delivery Only Banner -->
-        <div class="delivery-banner">
-          <div class="delivery-banner-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="1" y="3" width="15" height="13"></rect>
-              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-              <circle cx="5.5" cy="18.5" r="2.5"></circle>
-              <circle cx="18.5" cy="18.5" r="2.5"></circle>
-            </svg>
-          </div>
-          <div class="delivery-banner-text">
-            <div class="delivery-banner-title">خدمة التوصيل السريع داخل ولاية المدية</div>
-            <div class="delivery-banner-subtitle">رسوم التوصيل: <span class="badge-price" id="drawerDeliveryFeeText">200 دج</span> (مضافة للمجموع النهائي)</div>
-          </div>
-        </div>
-
-        <!-- Itemized Summary Card -->
-        <div class="drawer-summary-card" id="drawerSummaryContent">
-          <!-- Filled dynamically -->
-        </div>
-
-        <!-- Customer Details Form (Always Visible) -->
-        <div class="customer-form-section">
-          <div class="form-title-row">
-            <span class="form-title-icon-wrap">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                <circle cx="12" cy="10" r="3"></circle>
-              </svg>
-            </span>
-            <span>معلومات التوصيل (مطلوبة)</span>
-          </div>
-
-          <!-- Phone Number -->
-          <div class="form-group" id="formGroupPhone">
-            <label class="form-label" for="customerPhoneInput">
-              رقم الهاتف <span class="req-star">*</span>
-              <span class="form-hint">(موبيليس، جيزي، أوريدو)</span>
-            </label>
-            <input 
-              type="tel" 
-              id="customerPhoneInput" 
-              class="form-input" 
-              placeholder="05 / 06 / 07 XX XX XX XX" 
-              autocomplete="tel"
-              maxlength="14"
-              oninput="handlePhoneInput(this)"
-            />
-            <div class="form-error-msg" id="errorPhone"></div>
-          </div>
-
-          <!-- Delivery Address -->
-          <div class="form-group" id="formGroupAddress">
-            <label class="form-label" for="customerAddressInput">
-              عنوان التوصيل بالمدية <span class="req-star">*</span>
-            </label>
-            <input 
-              type="text" 
-              id="customerAddressInput" 
-              class="form-input" 
-              placeholder="مثال: حي المصلى، عمارة 4، قرب مسجد النور (المدية)" 
-              autocomplete="street-address"
-              oninput="handleAddressInput(this)"
-            />
-            <div class="form-error-msg" id="errorAddress"></div>
-          </div>
-
-          <!-- Notes -->
-          <div class="form-group">
-            <label class="form-label" for="customerNotesInput">
-              ملاحظات للمطبخ أو الموصّل (اختياري)
-            </label>
-            <textarea 
-              id="customerNotesInput" 
-              class="form-textarea" 
-              rows="2" 
-              placeholder="مثال: الأجنحة مقرمشة زيادة، الاتصال عند الوصول..."
-            ></textarea>
-          </div>
-        </div>
-
-        <!-- Confirmation CTA -->
-        <button class="confirm-btn" onclick="handleConfirmOrder()" id="btnSubmitOrder">
-          <span>تأكيد الطلب الآن</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="drawerMainTitle">سلة الطلبات</h2>
+        <button type="button" class="icon-btn" id="closeOrderDrawerBtn" onclick="closeOrderDrawer()" aria-label="إغلاق نافذة السلة وطلباتي">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
-
-        <p class="restaurant-footer-note">
-          مطعم WINGS — المدية، الجزائر • هاتف: 0555 98 76 54
-        </p>
       </div>
 
-      <!-- State 2: Order Confirmation Screen -->
-      <div id="drawerSuccessState" style="display: none;">
-        <!-- Populated on successful confirmation -->
+      <!-- 2-Tab Segmented Switcher (السلة | طلباتي) -->
+      <div class="drawer-tabs-switcher" role="tablist" aria-label="أقسام الطلب">
+        <button type="button" role="tab" aria-selected="true" class="drawer-tab-btn active" id="drawerTabCart" onclick="switchDrawerTab('cart')">
+          <span>السلة</span>
+          <span class="drawer-tab-badge" id="drawerTabCartCount" style="display: none;">0</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="drawer-tab-btn" id="drawerTabOrders" onclick="switchDrawerTab('orders')">
+          <span>طلباتي</span>
+          <span class="drawer-tab-badge" id="drawerTabOrdersCount" style="display: none;">0</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: CART & CHECKOUT -->
+      <div id="drawerCartTabContent">
+        <!-- State 1: Active Checkout Form & Itemized Review -->
+        <div id="drawerCheckoutState">
+          <!-- Weak-Network / Submission Error Banner + Retry -->
+          <div id="orderErrorBanner" class="order-error-banner" style="display: none;" role="alert">
+            <div class="order-error-top">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span id="orderErrorBannerMsg">تعذر إرسال الطلب بسبب ضعف الاتصال. سلتك محفوظة، يمكنك المحاولة مجدداً.</span>
+            </div>
+            <button type="button" class="order-error-retry-btn" onclick="handleConfirmOrder()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+
+          <!-- Delivery Only Banner -->
+          <div class="delivery-banner">
+            <div class="delivery-banner-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="1" y="3" width="15" height="13"></rect>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                <circle cx="18.5" cy="18.5" r="2.5"></circle>
+              </svg>
+            </div>
+            <div class="delivery-banner-text">
+              <div class="delivery-banner-title">خدمة التوصيل السريع — المدية</div>
+              <div class="delivery-banner-subtitle">التوصيل داخل المدينة فقط (<span class="badge-price tabular-nums" id="drawerDeliveryFeeText">200 دج</span>)</div>
+            </div>
+          </div>
+
+          <!-- Itemized Summary Card -->
+          <div class="drawer-summary-card" id="drawerSummaryContent">
+            <!-- Filled dynamically -->
+          </div>
+
+          <!-- Customer Details Form (Always Visible when cart has items) -->
+          <div class="customer-form-section">
+            <div class="form-title-row">
+              <span class="form-title-icon-wrap">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+              </span>
+              <span>معلومات التوصيل</span>
+            </div>
+
+            <!-- Optional Customer Name -->
+            <div class="form-group" id="formGroupName">
+              <label class="form-label" for="customerNameInput">
+                الاسم الكامل
+                <span class="form-hint">(اختياري)</span>
+              </label>
+              <input 
+                type="text" 
+                id="customerNameInput" 
+                class="form-input" 
+                placeholder="مثال: أمين بن علي" 
+                autocomplete="name"
+                oninput="saveCustomerProfileDraft()"
+              />
+            </div>
+
+            <!-- Phone Number -->
+            <div class="form-group" id="formGroupPhone">
+              <label class="form-label" for="customerPhoneInput">
+                رقم الهاتف <span class="req-star">*</span>
+                <span class="form-hint">(موبيليس، جيزي، أوريدو)</span>
+              </label>
+              <input 
+                type="tel" 
+                inputmode="tel"
+                dir="ltr"
+                id="customerPhoneInput" 
+                class="form-input" 
+                placeholder="05 / 06 / 07 XX XX XX XX" 
+                autocomplete="tel"
+                maxlength="16"
+                oninput="handlePhoneInput(this)"
+              />
+              <div class="form-error-msg" id="errorPhone"></div>
+            </div>
+
+            <!-- Delivery Address (Single clean text input + dynamic city fee notice) -->
+            <div class="form-group" id="formGroupAddress">
+              <label class="form-label" for="customerAddressInput">
+                عنوان التوصيل داخل المدينة <span class="req-star">*</span>
+              </label>
+              <input 
+                type="text" 
+                id="customerAddressInput" 
+                class="form-input" 
+                placeholder="مثال: حي المصلى، عمارة 4، قرب مسجد النور" 
+                autocomplete="street-address"
+                oninput="handleAddressInput(this)"
+              />
+              <div class="address-delivery-notice" id="addressDeliveryNotice">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <span id="addressDeliveryNoticeText">التوصيل داخل المدينة فقط (200 دج)</span>
+              </div>
+              <div class="form-error-msg" id="errorAddress"></div>
+            </div>
+
+            <!-- Notes -->
+            <div class="form-group">
+              <label class="form-label" for="customerNotesInput">
+                ملاحظات للمطبخ أو الموصّل
+                <span class="form-hint">(اختياري)</span>
+              </label>
+              <textarea 
+                id="customerNotesInput" 
+                class="form-textarea" 
+                rows="2" 
+                placeholder="مثال: الأجنحة مقرمشة زيادة، الاتصال عند الوصول..."
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Confirmation CTA -->
+          <button type="button" class="confirm-btn" onclick="handleConfirmOrder()" id="btnSubmitOrder">
+            <span>تأكيد الطلب الآن</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </button>
+
+          <p class="restaurant-footer-note">
+            مطعم WINGS — المدية، الجزائر • هاتف: <span dir="ltr" class="tabular-nums">0555 98 76 54</span>
+          </p>
+        </div>
+
+        <!-- State 2: Order Confirmation Screen -->
+        <div id="drawerSuccessState" style="display: none;">
+          <!-- Populated on successful confirmation -->
+        </div>
+      </div>
+
+      <!-- TAB 2: MY ORDERS TRACKING & REORDER -->
+      <div id="drawerOrdersTabContent" style="display: none;">
+        <!-- Populated dynamically by renderMyOrdersTab() -->
       </div>
 
     </div>
@@ -3622,8 +4375,18 @@
     }
 
     /**
+     * UNIFIED RTL DZD CURRENCY FORMATTER
+     * Outputs space-grouped digits + "دج" (e.g. "3 150 دج")
+     */
+    window.formatPriceDZD = function(amount) {
+      const num = Math.round(Number(amount) || 0);
+      const formatted = num.toLocaleString("fr-FR").replace(/[\u00A0\u202F]/g, " ");
+      return `${formatted} دج`;
+    };
+
+    /**
      * CENTRALIZED MENU CONFIG
-     * All items, pricing, rules, and optional image paths in DZD (دج).
+     * All items, pricing, rules, and WebP image paths in DZD (دج).
      */
     const MENU_CONFIG = {
       restaurant: {
@@ -3643,7 +4406,7 @@
       ],
       rules: {
         extraDipPrice: 30, // 30 دج لكل صوص إضافي
-        deliveryFee: 200,   // رسوم التوصيل في ولاية المدية: 200 دج
+        deliveryFee: 200,   // رسوم التوصيل داخل المدينة: 200 دج
       },
       spiceLevels: [
         { level: 0, id: "mild", title: "غير حار", titleEn: "Mild", color: "#10B981", mercuryHeight: "26%", glowClass: "" },
@@ -3697,22 +4460,22 @@
         },
       ],
       /**
-       * SIDE DIPS: Exactly 6 items mapped to /images/dip-${id}.png with automatic fallback
+       * SIDE DIPS: Mapped to /images/dip-${id}.webp
        */
       dips: [
-        { id: "buffalo", name: "بافالو", nameEn: "Buffalo", color: "#DC2626", sauceColor: "#EF4444", image: "/images/dip-buffalo.png" },
-        { id: "honey-mustard", name: "هوني ماسترد", nameEn: "Honey Mustard", color: "#EAB308", sauceColor: "#FACC15", image: "/images/dip-honey-mustard.png" },
-        { id: "ranch", name: "رانش", nameEn: "Ranch", color: "#F8FAFC", sauceColor: "#FFFFFF", image: "/images/dip-ranch.png" },
-        { id: "cheese", name: "صوص الجبن", nameEn: "Cheese Sauce", color: "#F59E0B", sauceColor: "#FBBF24", image: "/images/dip-cheese.png" },
-        { id: "bbq", name: "باربكيو", nameEn: "BBQ", color: "#451A03", sauceColor: "#451A03", image: "/images/dip-bbq.png" },
-        { id: "ketchup", name: "كاتشب", nameEn: "Ketchup", color: "#B91C1C", sauceColor: "#DC2626", image: "/images/dip-ketchup.png" },
+        { id: "buffalo", name: "بافالو", nameEn: "Buffalo", color: "#DC2626", sauceColor: "#EF4444", image: "/images/dip-buffalo.webp" },
+        { id: "honey-mustard", name: "هوني ماسترد", nameEn: "Honey Mustard", color: "#EAB308", sauceColor: "#FACC15", image: "/images/dip-honey-mustard.webp" },
+        { id: "ranch", name: "رانش", nameEn: "Ranch", color: "#F8FAFC", sauceColor: "#FFFFFF", image: "/images/dip-ranch.webp" },
+        { id: "cheese", name: "صوص الجبن", nameEn: "Cheese Sauce", color: "#F59E0B", sauceColor: "#FBBF24", image: "/images/dip-cheese.webp" },
+        { id: "bbq", name: "باربكيو", nameEn: "BBQ", color: "#451A03", sauceColor: "#451A03", image: "/images/dip-bbq.webp" },
+        { id: "ketchup", name: "كاتشب", nameEn: "Ketchup", color: "#B91C1C", sauceColor: "#DC2626", image: "/images/dip-ketchup.webp" },
       ],
       /**
-       * SIDES: Exactly 2 items mapped to /images/side-${id}.png with automatic fallback
+       * SIDES: Mapped to /images/side-${id}.webp
        */
       sides: [
-        { id: "fries", name: "بطاطا مقلية", nameEn: "Fries", price: 200, type: "fries", image: "/images/side-fries.png?v=2" },
-        { id: "coleslaw", name: "سلطة الكرنب", nameEn: "Coleslaw", price: 220, type: "coleslaw", image: "/images/side-coleslaw.png" },
+        { id: "fries", name: "بطاطا مقلية", nameEn: "Fries", price: 200, type: "fries", image: "/images/side-fries.webp?v=2" },
+        { id: "coleslaw", name: "سلطة الكرنب", nameEn: "Coleslaw", price: 220, type: "coleslaw", image: "/images/side-coleslaw.webp" },
       ],
       readyBoxes: [
         {
@@ -3726,7 +4489,7 @@
           serves: "وجبة فردية",
           badge: "الأكثر طلباً",
           itemsSummary: ["6 أجنحة", "بطاطا مقلية", "1 صوص"],
-          image: "/images/wings-crispy-6.png",
+          image: "/images/wings-crispy-6.webp",
         },
         {
           id: "ready_double",
@@ -3739,7 +4502,7 @@
           serves: "يكفي شخصين",
           badge: "توفير عائلي",
           itemsSummary: ["10 أجنحة", "بطاطا عائلية", "2 صوص"],
-          image: "/images/wings-bbq-12.png",
+          image: "/images/wings-bbq-12.webp",
         },
         {
           id: "ready_friends",
@@ -3752,7 +4515,7 @@
           serves: "3 إلى 4 أشخاص",
           badge: "لمة الأصحاب",
           itemsSummary: ["15 جناح", "بطاطا كبيرة", "3 صوصات"],
-          image: "/images/wings-buffalo-12.png",
+          image: "/images/wings-buffalo-12.webp",
         },
         {
           id: "ready_party",
@@ -3765,14 +4528,13 @@
           serves: "4 إلى 6 أشخاص",
           badge: "الأفضل قيمة",
           itemsSummary: ["20 جناح", "حصتين بطاطا", "4 صوصات"],
-          image: "/images/wings-algeria-20.png",
+          image: "/images/wings-algeria-20.webp",
         },
       ]
     };
 
     /**
-     * IMAGE RESOLUTION HELPER
-     * Supports both Vite local server and direct offline file:// opening.
+     * IMAGE RESOLUTION & WEBP HELPERS
      */
     function resolveImagePath(path) {
       if (!path) return "";
@@ -3790,8 +4552,36 @@
       return p;
     }
 
+    function toWebpUrl(url) {
+      if (!url) return "";
+      const s = String(url).trim();
+      if (s.startsWith("data:")) return s;
+      return s.replace(/\.png(\?.*)?$/i, ".webp$1");
+    }
+
+    function handleThumbImgLoad(img) {
+      if (!img) return;
+      img.classList.add("is-loaded");
+      const wrap = img.closest(".img-skeleton-wrap");
+      if (wrap) wrap.classList.remove("is-loading");
+    }
+
+    function handleThumbImgError(img, fallbackUrl, origUrl) {
+      if (!img) return;
+      if (origUrl && img.dataset.triedOrig !== "1" && img.getAttribute("src") !== origUrl) {
+        img.dataset.triedOrig = "1";
+        img.src = origUrl;
+        return;
+      }
+      img.onerror = null;
+      if (fallbackUrl && img.getAttribute("src") !== fallbackUrl) {
+        img.src = fallbackUrl;
+      }
+      handleThumbImgLoad(img);
+    }
+
     function getWingImagePath(sauceId, count) {
-      return resolveImagePath(`/images/wings-${sauceId}-${count}.png`);
+      return resolveImagePath(`/images/wings-${sauceId}-${count}.webp`);
     }
 
     /**
@@ -3806,7 +4596,10 @@
       selectedDips: {}, // { [dipId]: quantity }
       selectedSides: {}, // { [sideId]: quantity }
       activeTab: "sauce", // "sauce" | "dips" | "sides"
+      drawerTab: "cart", // "cart" | "orders"
       cartItems: [], // Multi-Item Shopping Cart
+      appliedCoupon: "", // e.g. "WINGO10"
+      promoFeedback: null, // { type: "success" | "error", text: string } | null
       activeModalBox: null,
       modalSelectedSauceId: "crispy",
       modalSelectedSpiceLevel: 1,
@@ -3818,7 +4611,7 @@
     let currentWingImgLoadedSrc = "";
 
     /**
-     * INITIALIZATION, CART RESTORATION & COMPLETE PNG ASSET PRELOADING
+     * INITIALIZATION, CART RESTORATION & WEBP ASSET PRELOADING
      */
     window.addEventListener("DOMContentLoaded", () => {
       if (window.location.pathname.startsWith("/admin")) return;
@@ -3828,6 +4621,8 @@
       preloadAllAssets();
       renderAll();
       updateCartBadge();
+      updateActiveOrderDot();
+      updateHeaderStatusPill();
       setTimeout(updateTabsSlidingIndicator, 50);
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(updateTabsSlidingIndicator);
@@ -3852,9 +4647,7 @@
           const settings = JSON.parse(cachedSettings);
           if (settings) {
             state.storeSettings = settings;
-            if (typeof settings.delivery_fee === "number") {
-              MENU_CONFIG.rules.deliveryFee = settings.delivery_fee;
-            }
+            MENU_CONFIG.rules.deliveryFee = typeof settings.delivery_fee === "number" ? settings.delivery_fee : 100;
             applyStoreOpenStatus(settings.is_open !== false);
           }
         }
@@ -3871,6 +4664,26 @@
       }
     }
 
+    async function fetchPublicStoreSettings() {
+      if (!window.supabase) return null;
+      // Try selecting estimated_time if column exists; fall back cleanly if schema doesn't have it yet
+      const res = await window.supabase
+        .from("store_settings")
+        .select("id, is_open, delivery_fee, estimated_time")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (!res.error) return res.data;
+
+      const fallbackRes = await window.supabase
+        .from("store_settings")
+        .select("id, is_open, delivery_fee")
+        .eq("id", 1)
+        .maybeSingle();
+
+      return fallbackRes.error ? null : fallbackRes.data;
+    }
+
     /**
      * DYNAMIC SUPABASE INTEGRATION (STORE SETTINGS & MENU ITEMS)
      */
@@ -3880,18 +4693,12 @@
 
       try {
         // 1. Fetch store_settings (ID 1) - ONLY public non-sensitive display fields (never bot tokens/secrets)
-        const { data: settings, error: sErr } = await window.supabase
-          .from("store_settings")
-          .select("id, is_open, delivery_fee")
-          .eq("id", 1)
-          .maybeSingle();
+        const settings = await fetchPublicStoreSettings();
 
-        if (!sErr && settings) {
+        if (settings) {
           state.storeSettings = settings;
           localStorage.setItem("mewio_cached_settings", JSON.stringify(settings));
-          if (typeof settings.delivery_fee === "number") {
-            MENU_CONFIG.rules.deliveryFee = settings.delivery_fee;
-          }
+          MENU_CONFIG.rules.deliveryFee = typeof settings.delivery_fee === "number" ? settings.delivery_fee : 100;
           applyStoreOpenStatus(settings.is_open !== false);
         }
 
@@ -3936,17 +4743,11 @@
               { event: "*", schema: "public", table: "store_settings" },
               async () => {
                 try {
-                  const { data: latestSettings, error: rErr } = await window.supabase
-                    .from("store_settings")
-                    .select("id, is_open, delivery_fee")
-                    .eq("id", 1)
-                    .maybeSingle();
-                  if (!rErr && latestSettings) {
+                  const latestSettings = await fetchPublicStoreSettings();
+                  if (latestSettings) {
                     state.storeSettings = latestSettings;
                     localStorage.setItem("mewio_cached_settings", JSON.stringify(latestSettings));
-                    if (typeof latestSettings.delivery_fee === "number") {
-                      MENU_CONFIG.rules.deliveryFee = latestSettings.delivery_fee;
-                    }
+                    MENU_CONFIG.rules.deliveryFee = typeof latestSettings.delivery_fee === "number" ? latestSettings.delivery_fee : 100;
                     applyStoreOpenStatus(latestSettings.is_open !== false);
                     renderAll();
                   }
@@ -3962,6 +4763,26 @@
       }
     }
     window.initSupabaseStorefront = initSupabaseStorefront;
+
+    function updateHeaderStatusPill() {
+      const pill = document.getElementById("headerStatusPill");
+      const textEl = document.getElementById("headerStatusText");
+      if (!pill || !textEl) return;
+
+      const isOpen = state.isStoreOpen !== false;
+      const rawEta = (state.storeSettings && state.storeSettings.estimated_time)
+        ? String(state.storeSettings.estimated_time).trim()
+        : "25–35 دقيقة";
+      const compactEta = rawEta.replace(/دقيقة/g, "د").trim();
+
+      if (isOpen) {
+        pill.classList.remove("is-closed");
+        textEl.innerText = `مفتوح الآن • ${compactEta}`;
+      } else {
+        pill.classList.add("is-closed");
+        textEl.innerText = "مغلق حالياً";
+      }
+    }
 
     function applyStoreOpenStatus(isOpen) {
       state.isStoreOpen = isOpen;
@@ -3981,6 +4802,7 @@
           btnAddToCart.style.cursor = "pointer";
         }
       }
+      updateHeaderStatusPill();
       updateLivePrice();
     }
 
@@ -4008,7 +4830,8 @@
             label: dbItem.name_ar,
             price: typeof dbItem.price === "number" ? dbItem.price : 650,
             freeDips: freeDips,
-            image: dbItem.image_url || `/images/wings-crispy-${count}.png`,
+            image: dbItem.image_url ? toWebpUrl(dbItem.image_url) : `/images/wings-crispy-${count}.webp`,
+            originalImage: dbItem.image_url || `/images/wings-crispy-${count}.png`,
             is_available: dbItem.is_available !== false,
             sort_order: Number(dbItem.sort_order) || 0
           };
@@ -4090,10 +4913,8 @@
           let dId = dbItem.id;
           if (dId.startsWith("dip_")) dId = dId.replace("dip_", "");
           dId = dId.replace(/_/g, "-");
-          let imgPath = dbItem.image_url;
-          if (!imgPath) {
-            imgPath = `/images/dip-${dId}.png`;
-          }
+          const rawImg = dbItem.image_url || `/images/dip-${dId}.webp`;
+          const webpImg = toWebpUrl(rawImg);
 
           return {
             id: dId,
@@ -4101,7 +4922,8 @@
             name: dbItem.name_ar,
             nameEn: dbItem.name_ar,
             price: typeof dbItem.price === "number" ? dbItem.price : MENU_CONFIG.rules.extraDipPrice,
-            image: imgPath,
+            image: webpImg,
+            originalImage: rawImg,
             is_available: dbItem.is_available !== false,
             sort_order: Number(dbItem.sort_order) || 0
           };
@@ -4113,10 +4935,8 @@
         MENU_CONFIG.sides = sides.map(dbItem => {
           let sId = dbItem.id;
           if (sId.startsWith("side_")) sId = sId.replace("side_", "");
-          let imgPath = dbItem.image_url;
-          if (!imgPath) {
-            imgPath = sId === "fries" ? "/images/side-fries.png?v=2" : `/images/side-${sId}.png`;
-          }
+          const rawImg = dbItem.image_url || (sId === "fries" ? "/images/side-fries.webp?v=2" : `/images/side-${sId}.webp`);
+          const webpImg = toWebpUrl(rawImg);
 
           return {
             id: sId,
@@ -4125,7 +4945,8 @@
             nameEn: dbItem.name_ar,
             price: typeof dbItem.price === "number" ? dbItem.price : 200,
             type: sId,
-            image: imgPath,
+            image: webpImg,
+            originalImage: rawImg,
             is_available: dbItem.is_available !== false,
             sort_order: Number(dbItem.sort_order) || 0
           };
@@ -4186,18 +5007,17 @@
             itemsSummary: ["وجبة كاملة", "أجنحة دجاج", "صوص ولواحق"],
           };
 
-          // Robust image resolution supporting relative paths, absolute URLs, and field variations
+          // Robust image resolution supporting relative paths, absolute URLs, and WebP conversion
           let rawImg = dbItem.image_url || dbItem.image || dbItem.imagePath || dbItem.image_path || "";
-          let finalImg = "";
-          if (rawImg && typeof rawImg === "string") {
-            finalImg = resolveImagePath(rawImg.trim());
-          }
+          let origImg = rawImg ? resolveImagePath(rawImg.trim()) : "";
+          let finalImg = origImg ? toWebpUrl(origImg) : "";
           if (!finalImg) {
-            if (bId.includes("solo")) finalImg = resolveImagePath("/images/wings-crispy-6.png");
-            else if (bId.includes("double")) finalImg = resolveImagePath("/images/wings-bbq-12.png");
-            else if (bId.includes("friends")) finalImg = resolveImagePath("/images/wings-buffalo-12.png");
-            else if (bId.includes("party")) finalImg = resolveImagePath("/images/wings-algeria-20.png");
-            else finalImg = resolveImagePath("/images/wings-crispy-6.png");
+            if (bId.includes("solo")) finalImg = resolveImagePath("/images/wings-crispy-6.webp");
+            else if (bId.includes("double")) finalImg = resolveImagePath("/images/wings-bbq-12.webp");
+            else if (bId.includes("friends")) finalImg = resolveImagePath("/images/wings-buffalo-12.webp");
+            else if (bId.includes("party")) finalImg = resolveImagePath("/images/wings-algeria-20.webp");
+            else finalImg = resolveImagePath("/images/wings-crispy-6.webp");
+            origImg = finalImg;
           }
 
           return {
@@ -4213,6 +5033,7 @@
             badge: tmpl.badge,
             itemsSummary: tmpl.itemsSummary,
             image: finalImg,
+            originalImage: origImg,
             is_available: dbItem.is_available !== false,
             sort_order: Number(dbItem.sort_order) || 0
           };
@@ -4308,6 +5129,12 @@
         badge.style.display = count > 0 ? "flex" : "none";
       }
 
+      const drawerTabCartCount = document.getElementById("drawerTabCartCount");
+      if (drawerTabCartCount) {
+        drawerTabCartCount.innerText = count;
+        drawerTabCartCount.style.display = count > 0 ? "inline-flex" : "none";
+      }
+
       const bar = document.getElementById("bottomActionBar");
       if (bar) {
         bar.classList.toggle("has-cart-items", count > 0);
@@ -4320,7 +5147,7 @@
 
       const splitPrice = document.getElementById("splitCartPriceText");
       if (splitPrice && !splitPrice.querySelector("number-flow")) {
-        splitPrice.innerText = `${subtotal.toLocaleString("fr-DZ")} دج`;
+        splitPrice.innerText = window.formatPriceDZD(subtotal);
       }
 
       window.dispatchEvent(new CustomEvent("wingo-cart-updated", {
@@ -4328,6 +5155,7 @@
       }));
 
       updateBottomActionBarMode();
+      updateActiveOrderDot();
     }
 
     function triggerCartBounce() {
@@ -4578,13 +5406,13 @@
         remainingUrls.push(resolveImagePath("/tray.webp"));
         remainingUrls.push(resolveImagePath("/public/tray.webp"));
         remainingUrls.push(resolveImagePath("/logo.webp"));
-        remainingUrls.push(resolveImagePath("/images/wings-crispy-6.png"));
+        remainingUrls.push(resolveImagePath("/images/wings-crispy-6.webp"));
 
         // Preload custom sauce image URLs from database if any
         if (Array.isArray(MENU_CONFIG.coatingSauces)) {
           MENU_CONFIG.coatingSauces.forEach(sauce => {
             if (sauce.image_url) {
-              remainingUrls.push(resolveImagePath(sauce.image_url));
+              remainingUrls.push(toWebpUrl(resolveImagePath(sauce.image_url)));
             }
           });
         }
@@ -4592,19 +5420,19 @@
         // Dips & Sides
         if (Array.isArray(MENU_CONFIG.dips)) {
           MENU_CONFIG.dips.forEach(dip => {
-            remainingUrls.push(resolveImagePath(dip.image || `/images/dip-${dip.id}.png`));
+            remainingUrls.push(toWebpUrl(resolveImagePath(dip.image || `/images/dip-${dip.id}.webp`)));
           });
         }
         if (Array.isArray(MENU_CONFIG.sides)) {
           MENU_CONFIG.sides.forEach(side => {
-            remainingUrls.push(resolveImagePath(side.image || `/images/side-${side.id}.png`));
+            remainingUrls.push(toWebpUrl(resolveImagePath(side.image || `/images/side-${side.id}.webp`)));
           });
         }
 
         // Ready Boxes Combo Meals
         if (Array.isArray(MENU_CONFIG.readyBoxes)) {
           MENU_CONFIG.readyBoxes.forEach(box => {
-            if (box.image) remainingUrls.push(resolveImagePath(box.image));
+            if (box.image) remainingUrls.push(toWebpUrl(resolveImagePath(box.image)));
           });
         }
 
@@ -4809,7 +5637,7 @@
       if (knownTraySauces.includes(currentSauceId)) {
         targetSrc = getWingImagePath(currentSauceId, currentCount);
       } else if (sauceObj && sauceObj.image_url) {
-        targetSrc = resolveImagePath(sauceObj.image_url);
+        targetSrc = toWebpUrl(resolveImagePath(sauceObj.image_url));
       } else {
         targetSrc = getWingImagePath("crispy", currentCount);
       }
@@ -4876,8 +5704,8 @@
       if (!img) return;
       img.classList.remove("loading-skeleton");
       img.classList.remove("switching");
-      const defaultWingSrc = resolveImagePath("/images/wings-crispy-6.png");
-      if (img.src !== defaultWingSrc && !img.src.endsWith("wings-crispy-6.png")) {
+      const defaultWingSrc = resolveImagePath("/images/wings-crispy-6.webp");
+      if (img.src !== defaultWingSrc && !img.src.endsWith("wings-crispy-6.webp")) {
         console.warn("Main tray wing image failed to load, falling back to default:", img.src);
         img.src = defaultWingSrc;
       }
@@ -5006,7 +5834,9 @@
           const dipId = distinctDipIds[i];
           const qty = state.selectedDips[dipId];
           const dipObj = MENU_CONFIG.dips.find(d => d.id === dipId) || MENU_CONFIG.dips[0];
-          const imgPath = resolveImagePath(dipObj.image || `/images/dip-${dipObj.id}.png`);
+          const rawImgPath = resolveImagePath(dipObj.originalImage || dipObj.image || `/images/dip-${dipObj.id}.png`);
+          const imgPath = toWebpUrl(resolveImagePath(dipObj.image || `/images/dip-${dipObj.id}.webp`));
+          const fallbackDip = resolveImagePath('/images/dip-buffalo.webp');
 
           const wasHidden = !el.classList.contains("visible");
 
@@ -5016,7 +5846,7 @@
           } else {
             el.dataset.itemId = dipId;
             el.innerHTML = `
-              <img src="${imgPath}" alt="${escapeHtml(dipObj.name)}" class="stage-dip-img" width="42" height="42" decoding="async" onerror="this.onerror=null; this.src=resolveImagePath('/images/dip-buffalo.png');" style="width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(35, 18, 6, 0.45)); position: relative; z-index: 2;" />
+              <img src="${escapeHtml(imgPath)}" alt="${escapeHtml(dipObj.name)}" class="stage-dip-img" width="42" height="42" decoding="async" onerror="handleThumbImgError(this, '${escapeHtml(fallbackDip)}', '${escapeHtml(rawImgPath)}')" style="width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(35, 18, 6, 0.45)); position: relative; z-index: 2;" />
               ${qty > 1 ? `<span class="dip-qty-badge">×${qty}</span>` : ""}
             `;
           }
@@ -5051,7 +5881,9 @@
           const sideId = distinctSideIds[i];
           const qty = state.selectedSides[sideId];
           const sideObj = MENU_CONFIG.sides.find(s => s.id === sideId) || MENU_CONFIG.sides[0];
-          const imgPath = resolveImagePath(sideObj.image || `/images/side-${sideObj.id}.png`);
+          const rawImgPath = resolveImagePath(sideObj.originalImage || sideObj.image || `/images/side-${sideObj.id}.png`);
+          const imgPath = toWebpUrl(resolveImagePath(sideObj.image || `/images/side-${sideObj.id}.webp`));
+          const fallbackSide = resolveImagePath('/images/side-fries.webp');
 
           const wasHidden = !el.classList.contains("visible");
           const isFries = sideId === 'fries' || sideId.includes('fries');
@@ -5068,7 +5900,7 @@
           } else {
             el.dataset.itemId = sideId;
             el.innerHTML = `
-              <img src="${imgPath}" alt="${escapeHtml(sideObj.name)}" class="stage-side-img" width="${sideWidth}" height="${sideHeight}" decoding="async" onerror="this.onerror=null; this.src=resolveImagePath('/images/side-fries.png');" style="width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(35, 18, 6, 0.45)); position: relative; z-index: 2;" />
+              <img src="${escapeHtml(imgPath)}" alt="${escapeHtml(sideObj.name)}" class="stage-side-img" width="${sideWidth}" height="${sideHeight}" decoding="async" onerror="handleThumbImgError(this, '${escapeHtml(fallbackSide)}', '${escapeHtml(rawImgPath)}')" style="width: 100%; height: 100%; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(35, 18, 6, 0.45)); position: relative; z-index: 2;" />
               ${qty > 1 ? `<span class="side-qty-badge">×${qty}</span>` : ""}
             `;
           }
@@ -5199,14 +6031,31 @@
       const currentWingsObj = state.wingsCount ? MENU_CONFIG.wingCounts.find(w => w.count === state.wingsCount && w.is_available !== false) : null;
       const count = currentWingsObj ? currentWingsObj.count : (state.wingsCount || 6);
       const freeAllowance = currentWingsObj ? currentWingsObj.freeDips : getFreeDipsAllowance(count);
-      const totalSelectedDips = Object.values(state.selectedDips).reduce((a, b) => a + b, 0);
+      const dipsBreakdown = calculateDipsBreakdown(state.selectedDips, freeAllowance);
+      const totalSelectedDips = dipsBreakdown.totalDipsCount;
+      const extraUnit = MENU_CONFIG.rules.extraDipPrice || 30;
 
+      const isExceeded = totalSelectedDips > freeAllowance;
       const isFilled = totalSelectedDips >= freeAllowance;
       const isSpecial = count >= 20;
 
       bannerEl.className = "dips-allowance-banner" + (isFilled ? " quota-filled" : (isSpecial ? " special-offer" : ""));
 
-      if (isFilled) {
+      if (isExceeded) {
+        bannerEl.innerHTML = `
+          <div class="allowance-content">
+            <span class="allowance-badge-icon" style="background: rgba(245, 158, 11, 0.22); color: #FBBF24;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </span>
+            <span class="allowance-text">المختار: ${totalSelectedDips} من ${freeAllowance} صوصات مجانية (+${dipsBreakdown.paidDipsCount} إضافي بـ ${window.formatPriceDZD(dipsBreakdown.extraDipsCost)})</span>
+          </div>
+          <span class="allowance-counter-pill special tabular-nums">${totalSelectedDips} / ${freeAllowance}</span>
+        `;
+      } else if (isFilled) {
         bannerEl.innerHTML = `
           <div class="allowance-content">
             <span class="allowance-badge-icon" style="background: rgba(16, 185, 129, 0.2); color: #10B981;">
@@ -5214,9 +6063,9 @@
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
             </span>
-            <span class="allowance-text">تم اختيار الصوصات المجانية — أي صوص إضافية تُحسب بسعرها العادي</span>
+            <span class="allowance-text">المختار: ${totalSelectedDips} من ${freeAllowance} صوصات مجانية (مكتمل — الإضافي بـ ${window.formatPriceDZD(extraUnit)})</span>
           </div>
-          <span class="allowance-counter-pill filled">${totalSelectedDips} / ${freeAllowance}</span>
+          <span class="allowance-counter-pill filled tabular-nums">${totalSelectedDips} / ${freeAllowance}</span>
         `;
       } else if (isSpecial) {
         bannerEl.innerHTML = `
@@ -5226,9 +6075,9 @@
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
               </svg>
             </span>
-            <span class="allowance-text">عرض خاص: اختر ${freeAllowance} صوصات مجانية (المختار: ${totalSelectedDips} / ${freeAllowance})</span>
+            <span class="allowance-text">عرض خاص: المختار: ${totalSelectedDips} من ${freeAllowance} صوصات مجانية</span>
           </div>
-          <span class="allowance-counter-pill special">${totalSelectedDips} / ${freeAllowance}</span>
+          <span class="allowance-counter-pill special tabular-nums">${totalSelectedDips} / ${freeAllowance}</span>
         `;
       } else {
         bannerEl.innerHTML = `
@@ -5239,9 +6088,9 @@
                 <polyline points="12 6 12 12 14 14"></polyline>
               </svg>
             </span>
-            <span class="allowance-text">لك ${freeAllowance} صوصات مجانية مع هذا الحجم (المختار: ${totalSelectedDips} / ${freeAllowance})</span>
+            <span class="allowance-text">المختار: ${totalSelectedDips} من ${freeAllowance} صوصات مجانية</span>
           </div>
-          <span class="allowance-counter-pill">${totalSelectedDips} / ${freeAllowance}</span>
+          <span class="allowance-counter-pill tabular-nums">${totalSelectedDips} / ${freeAllowance}</span>
         `;
       }
     }
@@ -5263,7 +6112,7 @@
       }
 
       track.innerHTML = "";
-      const defaultWingFallback = resolveImagePath("/images/wings-crispy-6.png");
+      const defaultWingFallback = resolveImagePath("/images/wings-crispy-6.webp");
 
       MENU_CONFIG.coatingSauces.forEach(sauce => {
         const isAvail = sauce.is_available !== false;
@@ -5272,38 +6121,41 @@
         card.className = "item-card" + (isSelected ? " selected" : "");
         card.setAttribute("data-sauce-id", sauce.id);
         if (!isAvail) {
-          card.style.opacity = "0.4";
+          card.style.opacity = "0.45";
           card.style.filter = "grayscale(0.8)";
           card.style.cursor = "not-allowed";
         }
 
         // Each sauce thumbnail MUST always use its own fixed sauce.image_url (or default icon),
         // NEVER dynamically tied to selectedSize or the main tray image.
+        let origImgSrc = "";
         let previewImgSrc = "";
         if (sauce.image_url) {
-          previewImgSrc = resolveImagePath(sauce.image_url);
+          origImgSrc = resolveImagePath(sauce.image_url);
+          previewImgSrc = toWebpUrl(origImgSrc);
         } else if (['crispy', 'algeria', 'bbq', 'buffalo'].includes(sauce.id)) {
-          previewImgSrc = resolveImagePath(`/images/wings-${sauce.id}-6.png`);
+          previewImgSrc = resolveImagePath(`/images/wings-${sauce.id}-6.webp`);
+          origImgSrc = previewImgSrc;
         } else {
           previewImgSrc = defaultWingFallback;
+          origImgSrc = defaultWingFallback;
         }
 
-        // Static <img> tag: No loading="lazy", no loading-skeleton class, with clean onError fallback
         card.innerHTML = `
-          <div class="item-circle">
+          <div class="item-circle dip-thumb">
             <span class="item-badge-check">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
             </span>
-            <img src="${previewImgSrc}" alt="${escapeHtml(sauce.name)}"
-                 width="44" height="44"
+            <img src="${escapeHtml(previewImgSrc)}" alt="${escapeHtml(sauce.name)}"
+                 width="46" height="46"
                  decoding="async"
-                 onerror="this.onerror=null; this.src='${defaultWingFallback}';"
-                 style="width: 44px; height: 44px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(35, 18, 6, 0.35));" />
+                 onerror="handleThumbImgError(this, '${escapeHtml(defaultWingFallback)}', '${escapeHtml(origImgSrc)}')"
+                 style="width: 46px; height: 46px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));" />
           </div>
           <div class="item-name">${escapeHtml(sauce.name)}</div>
-          <div class="item-price free">${!isAvail ? '<span style="color:#EF4444;font-size:10px;">غير متوفر</span>' : (sauce.subtitle ? escapeHtml(sauce.subtitle) : (sauce.isSignature ? `<span style="display:inline-flex;align-items:center;gap:3px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>مميز</span>` : "مشمول"))}</div>
+          <div class="item-price free">${!isAvail ? '<span style="color:#FCA5A5;font-size:11px;">غير متوفر</span>' : (sauce.subtitle ? escapeHtml(sauce.subtitle) : (sauce.isSignature ? `<span style="display:inline-flex;align-items:center;gap:3px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>مميز</span>` : "مشمول"))}</div>
         `;
 
         if (!isAvail) {
@@ -5345,7 +6197,7 @@
           const isAvail = dip.is_available !== false;
           const isFree = totalSelectedDips < freeAllowance;
           const dipPrice = typeof dip.price === "number" ? dip.price : MENU_CONFIG.rules.extraDipPrice;
-          const priceLabel = !isAvail ? '<span style="color:#EF4444;font-size:10px;">غير متوفر</span>' : (isFree ? "مجاني" : `+${dipPrice} دج`);
+          const priceLabel = !isAvail ? '<span style="color:#FCA5A5;font-size:11px;">غير متوفر</span>' : (isFree ? "مجاني" : `+${window.formatPriceDZD(dipPrice)}`);
 
           card.classList.toggle("selected", isSelected);
 
@@ -5356,14 +6208,14 @@
           const priceEl = card.querySelector(".item-price");
           if (priceEl) {
             priceEl.innerHTML = priceLabel;
-            priceEl.className = `item-price ${isFree && isAvail ? 'free' : ''}`;
+            priceEl.className = `item-price tabular-nums ${isFree && isAvail ? 'free' : ''}`;
           }
         });
         return;
       }
 
       track.innerHTML = "";
-      const defaultDipFallback = resolveImagePath("/images/dip-buffalo.png");
+      const defaultDipFallback = resolveImagePath("/images/dip-buffalo.webp");
 
       MENU_CONFIG.dips.forEach(dip => {
         const qty = state.selectedDips[dip.id] || 0;
@@ -5371,32 +6223,36 @@
         const isAvail = dip.is_available !== false;
         const isFree = totalSelectedDips < freeAllowance;
         const dipPrice = typeof dip.price === "number" ? dip.price : MENU_CONFIG.rules.extraDipPrice;
-        const priceLabel = !isAvail ? '<span style="color:#EF4444;font-size:10px;">غير متوفر</span>' : (isFree ? "مجاني" : `+${dipPrice} دج`);
-        const imgPath = resolveImagePath(dip.image || `/images/dip-${dip.id}.png`);
+        const priceLabel = !isAvail ? '<span style="color:#FCA5A5;font-size:11px;">غير متوفر</span>' : (isFree ? "مجاني" : `+${window.formatPriceDZD(dipPrice)}`);
+        const origImgPath = resolveImagePath(dip.originalImage || dip.image || `/images/dip-${dip.id}.png`);
+        const imgPath = toWebpUrl(resolveImagePath(dip.image || `/images/dip-${dip.id}.webp`));
 
         const card = document.createElement("div");
         card.className = "item-card" + (isSelected ? " selected" : "");
         card.setAttribute("data-dip-id", dip.id);
         if (!isAvail) {
-          card.style.opacity = "0.4";
+          card.style.opacity = "0.45";
           card.style.filter = "grayscale(0.8)";
           card.style.cursor = "not-allowed";
         }
 
         card.innerHTML = `
-          <div class="item-circle">
-            <span class="item-badge-check">${qty > 1 ? `×${qty}` : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'}</span>
-            <span class="item-btn-minus" onclick="handleDecrementDip(event, '${escapeHtml(dip.id)}')">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            </span>
-            <img src="${imgPath}" alt="${escapeHtml(dip.name)}"
-                 width="44" height="44"
+          <div class="item-circle dip-thumb img-skeleton-wrap is-loading">
+            <span class="item-badge-check">${qty > 1 ? `×${qty}` : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>'}</span>
+            <button type="button" class="item-btn-minus" aria-label="إنقاص ${escapeHtml(dip.name)}" onclick="handleDecrementDip(event, '${escapeHtml(dip.id)}')">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <img src="${escapeHtml(imgPath)}" alt="${escapeHtml(dip.name)}"
+                 class="skeleton-img"
+                 width="46" height="46"
+                 loading="lazy"
                  decoding="async"
-                 onerror="this.onerror=null; this.src='${defaultDipFallback}';"
-                 style="width: 44px; height: 44px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(35, 18, 6, 0.35));" />
+                 onload="handleThumbImgLoad(this)"
+                 onerror="handleThumbImgError(this, '${escapeHtml(defaultDipFallback)}', '${escapeHtml(origImgPath)}')"
+                 style="width: 46px; height: 46px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));" />
           </div>
           <div class="item-name">${escapeHtml(dip.name)}</div>
-          <div class="item-price ${isFree && isAvail ? 'free' : ''}">${priceLabel}</div>
+          <div class="item-price tabular-nums ${isFree && isAvail ? 'free' : ''}">${priceLabel}</div>
         `;
 
         if (!isAvail) {
@@ -5410,7 +6266,7 @@
             if (e.target.classList.contains("item-btn-minus") || e.target.closest(".item-btn-minus")) return;
             const currentTotalDips = Object.values(state.selectedDips).reduce((a, b) => a + b, 0);
             if (currentTotalDips >= freeAllowance) {
-              showFloatingPriceFeedback(`+${dipPrice} دج`, e);
+              showFloatingPriceFeedback(`+${window.formatPriceDZD(dipPrice)}`, e);
             } else {
               showFloatingPriceFeedback("مجاني", e);
             }
@@ -5438,7 +6294,7 @@
      * SIDES CAROUSEL (MULTI-SELECT & UNLIMITED QUANTITIES)
      */
     function renderSidesCarousel(track) {
-      const defaultSideFallback = resolveImagePath("/images/side-fries.png");
+      const defaultSideFallback = resolveImagePath("/images/side-fries.webp");
 
       // Key Stabilization: If side cards already exist in the track, do NOT re-create them!
       // Simply update the badge and selected state in-place without re-rendering images or blinking!
@@ -5465,31 +6321,35 @@
         const qty = state.selectedSides[side.id] || 0;
         const isSelected = qty > 0;
         const isAvail = side.is_available !== false;
-        const imgPath = resolveImagePath(side.image || `/images/side-${side.id}.png`);
+        const origImgPath = resolveImagePath(side.originalImage || side.image || `/images/side-${side.id}.png`);
+        const imgPath = toWebpUrl(resolveImagePath(side.image || `/images/side-${side.id}.webp`));
 
         const card = document.createElement("div");
         card.className = "item-card" + (isSelected ? " selected" : "");
         card.setAttribute("data-side-id", side.id);
         if (!isAvail) {
-          card.style.opacity = "0.4";
+          card.style.opacity = "0.45";
           card.style.filter = "grayscale(0.8)";
           card.style.cursor = "not-allowed";
         }
 
         card.innerHTML = `
-          <div class="item-circle">
-            <span class="item-badge-check">${qty > 1 ? `×${qty}` : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'}</span>
-            <span class="item-btn-minus" onclick="handleDecrementSide(event, '${escapeHtml(side.id)}')">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            </span>
-            <img src="${imgPath}" alt="${escapeHtml(side.name)}"
+          <div class="item-circle dip-thumb img-skeleton-wrap is-loading">
+            <span class="item-badge-check">${qty > 1 ? `×${qty}` : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>'}</span>
+            <button type="button" class="item-btn-minus" aria-label="إنقاص ${escapeHtml(side.name)}" onclick="handleDecrementSide(event, '${escapeHtml(side.id)}')">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            </button>
+            <img src="${escapeHtml(imgPath)}" alt="${escapeHtml(side.name)}"
+                 class="skeleton-img"
                  width="46" height="46"
+                 loading="lazy"
                  decoding="async"
-                 onerror="this.onerror=null; this.src='${defaultSideFallback}';"
-                 style="width: 46px; height: 46px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(35, 18, 6, 0.35));" />
+                 onload="handleThumbImgLoad(this)"
+                 onerror="handleThumbImgError(this, '${escapeHtml(defaultSideFallback)}', '${escapeHtml(origImgPath)}')"
+                 style="width: 46px; height: 46px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));" />
           </div>
           <div class="item-name">${escapeHtml(side.name)}</div>
-          <div class="item-price">${!isAvail ? '<span style="color:#EF4444;font-size:10px;">غير متوفر</span>' : `+${side.price} دج`}</div>
+          <div class="item-price tabular-nums">${!isAvail ? '<span style="color:#FCA5A5;font-size:11px;">غير متوفر</span>' : `+${window.formatPriceDZD(side.price)}`}</div>
         `;
 
         if (!isAvail) {
@@ -5501,7 +6361,7 @@
         } else {
           card.onclick = (e) => {
             if (e.target.classList.contains("item-btn-minus") || e.target.closest(".item-btn-minus")) return;
-            showFloatingPriceFeedback(`+${side.price} دج`, e);
+            showFloatingPriceFeedback(`+${window.formatPriceDZD(side.price)}`, e);
             state.selectedSides[side.id] = (state.selectedSides[side.id] || 0) + 1;
             renderAll();
           };
@@ -5566,7 +6426,9 @@
           <span class="box-content-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-1px;margin-inline-end:4px;"><polyline points="20 6 9 17 4 12"></polyline></svg>${escapeHtml(item)}</span>
         `).join("");
 
-        const resolvedImg = box.image || resolveImagePath("/images/wings-crispy-6.png");
+        const resolvedImg = toWebpUrl(box.image || resolveImagePath("/images/wings-crispy-6.webp"));
+        const origImg = box.originalImage || box.image || resolveImagePath("/images/wings-crispy-6.png");
+        const fallbackBoxImg = resolveImagePath("/images/wings-crispy-6.webp");
 
         card.innerHTML = `
           <div class="box-card-top">
@@ -5575,13 +6437,15 @@
           </div>
 
           <div class="box-details-row">
-            <div class="box-icon-wrap">
+            <div class="box-icon-wrap img-skeleton-wrap is-loading">
               <img
                 src="${escapeHtml(resolvedImg)}"
                 alt="${escapeHtml(box.nameAr)}"
                 loading="lazy"
-                class="box-card-img"
-                onerror="this.onerror=null; this.src='/images/wings-crispy-6.png';"
+                decoding="async"
+                class="box-card-img skeleton-img"
+                onload="handleThumbImgLoad(this)"
+                onerror="handleThumbImgError(this, '${escapeHtml(fallbackBoxImg)}', '${escapeHtml(origImg)}')"
               />
             </div>
 
@@ -5593,10 +6457,10 @@
           </div>
 
           <div class="box-footer-row">
-            <div class="box-price">${box.price.toLocaleString("fr-DZ")} دج</div>
-            <button class="box-action-btn" ${!isAvail ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : `onclick="openReadyBoxModal('${escapeHtml(box.id)}')"`}>
-              <span>${!isAvail ? 'غير متوفر حالياً' : 'تخصيص وطلب'}</span>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            <div class="box-price tabular-nums">${window.formatPriceDZD(box.price)}</div>
+            <button type="button" class="box-action-btn" ${!isAvail ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : `onclick="openReadyBoxModal('${escapeHtml(box.id)}')"`}>
+              <span>${!isAvail ? 'غير متوفر حالياً' : 'أضف للسلة'}</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
             </button>
           </div>
         `;
@@ -5642,10 +6506,15 @@
       const imgEl = document.getElementById("readyModalImg");
 
       if (titleEl) titleEl.innerText = `تخصيص ${box.code} (${box.nameAr})`;
-      if (subEl) subEl.innerText = `${box.description} — السعر: ${box.price} دج`;
-      if (addBtnText) addBtnText.innerText = `أضف للسلة (${box.price} دج)`;
+      if (subEl) subEl.innerText = `${box.description} — السعر: ${window.formatPriceDZD(box.price)}`;
+      if (addBtnText) addBtnText.innerText = `أضف للسلة (${window.formatPriceDZD(box.price)})`;
       if (imgEl) {
-        imgEl.src = box.image || resolveImagePath("/images/wings-crispy-6.png");
+        const wrap = imgEl.closest(".img-skeleton-wrap");
+        if (wrap) wrap.classList.add("is-loading");
+        imgEl.classList.remove("is-loaded");
+        imgEl.dataset.triedOrig = "0";
+        imgEl.onerror = () => handleThumbImgError(imgEl, resolveImagePath("/images/wings-crispy-6.webp"), box.originalImage || box.image);
+        imgEl.src = toWebpUrl(box.image || resolveImagePath("/images/wings-crispy-6.webp"));
         imgEl.alt = box.nameAr || "Ready Box";
       }
 
@@ -5658,11 +6527,11 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.style.cssText = `
-            padding: 8px 10px; border-radius: 12px; font-size: 11px; font-weight: 800;
+            min-height: 44px; padding: 8px 10px; border-radius: 12px; font-size: 12px; font-weight: 800;
             font-family: var(--font-cairo); cursor: ${!isAvail ? 'not-allowed' : 'pointer'}; text-align: right;
-            border: 1.5px solid ${isSel ? 'var(--brand-orange)' : '#5C200E'};
-            background: ${isSel ? 'rgba(255, 122, 0, 0.2)' : '#4A190B'};
-            color: ${!isAvail ? '#6B7280' : 'var(--text-white)'}; opacity: ${!isAvail ? '0.45' : '1'}; transition: all 0.2s;
+            border: 1.5px solid ${isSel ? 'var(--brand-orange)' : '#2E2E3A'};
+            background: ${isSel ? 'rgba(255, 122, 0, 0.2)' : '#16161B'};
+            color: ${!isAvail ? '#B4BAC5' : '#FFFFFF'}; opacity: ${!isAvail ? '0.5' : '1'}; transition: all 0.2s;
           `;
           btn.innerText = sauce.name + (!isAvail ? " (غير متوفر)" : "");
           if (!isAvail) {
@@ -5685,11 +6554,11 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.style.cssText = `
-            flex: 1; padding: 8px 6px; border-radius: 12px; font-size: 11px; font-weight: 800;
+            flex: 1; min-height: 44px; padding: 8px 6px; border-radius: 12px; font-size: 12px; font-weight: 800;
             font-family: var(--font-cairo); cursor: pointer; text-align: center;
-            border: 1.5px solid ${isSel ? spice.color : '#5C200E'};
-            background: ${isSel ? `${spice.color}25` : '#4A190B'};
-            color: var(--text-white); transition: all 0.2s;
+            border: 1.5px solid ${isSel ? spice.color : '#2E2E3A'};
+            background: ${isSel ? `${spice.color}25` : '#16161B'};
+            color: #FFFFFF; transition: all 0.2s;
           `;
           btn.innerText = spice.title;
           btn.onclick = () => {
@@ -5850,14 +6719,27 @@
       return state.cartItems.reduce((acc, item) => acc + (item.unitPrice * (item.qty || 1)), 0);
     }
 
+    function calculatePromoDiscount(subtotal) {
+      if (state.appliedCoupon === "WINGO10" && subtotal > 0) {
+        return Math.round(subtotal * 0.10);
+      }
+      return 0;
+    }
+
+    function getActiveDeliveryFee() {
+      return typeof MENU_CONFIG.rules.deliveryFee === "number" ? MENU_CONFIG.rules.deliveryFee : 100;
+    }
+
     function calculateGrandTotal() {
       const subtotal = calculateCartSubtotal();
-      return subtotal > 0 ? (subtotal + MENU_CONFIG.rules.deliveryFee) : 0;
+      if (subtotal <= 0) return 0;
+      const discount = calculatePromoDiscount(subtotal);
+      return Math.max(0, subtotal - discount) + getActiveDeliveryFee();
     }
 
     /**
      * SMOOTH NUMERIC PRICE COUNTER ANIMATION (~200ms)
-     * Interpolates price changes preserving Arabic formatting ("X دج") and respecting prefers-reduced-motion.
+     * Interpolates price changes preserving unified RTL DZD formatting and respecting prefers-reduced-motion.
      */
     let currentDisplayedPrice = null;
     let priceAnimRaf = null;
@@ -5872,7 +6754,7 @@
       const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (prefersReduced || startVal === targetVal || typeof startVal !== "number" || isNaN(startVal)) {
         currentDisplayedPrice = targetVal;
-        el.innerText = `${targetVal.toLocaleString("fr-DZ")} دج`;
+        el.innerText = window.formatPriceDZD(targetVal);
         return;
       }
 
@@ -5885,13 +6767,13 @@
         const easedProgress = easeOut(progress);
         const currentVal = Math.round(startVal + (targetVal - startVal) * easedProgress);
 
-        el.innerText = `${currentVal.toLocaleString("fr-DZ")} دج`;
+        el.innerText = window.formatPriceDZD(currentVal);
 
         if (progress < 1) {
           priceAnimRaf = requestAnimationFrame(tick);
         } else {
           currentDisplayedPrice = targetVal;
-          el.innerText = `${targetVal.toLocaleString("fr-DZ")} دج`;
+          el.innerText = window.formatPriceDZD(targetVal);
           priceAnimRaf = null;
         }
       }
@@ -5919,6 +6801,7 @@
       const sauceObj = state.selectedSauceId ? MENU_CONFIG.coatingSauces.find(s => s.id === state.selectedSauceId && s.is_available !== false) : null;
 
       const btnAddToCart = document.getElementById("btnAddToCart");
+      const ctaSummaryEl = document.getElementById("ctaSummaryText");
       const ctaPriceEl = document.getElementById("ctaPriceText");
       const isAvailable = Boolean(wingsObj && sauceObj && state.isStoreOpen !== false);
 
@@ -5931,6 +6814,17 @@
           btnAddToCart.disabled = false;
           btnAddToCart.style.opacity = "1";
           btnAddToCart.style.cursor = "pointer";
+        }
+      }
+
+      if (ctaSummaryEl) {
+        if (state.isStoreOpen === false) {
+          ctaSummaryEl.innerText = "المطعم مغلق حالياً";
+        } else if (wingsObj && sauceObj) {
+          const qtyLabel = wingsObj.label || `${wingsObj.count} قطع`;
+          ctaSummaryEl.innerText = `أضف • ${qtyLabel} · ${sauceObj.name}`;
+        } else {
+          ctaSummaryEl.innerText = "أضف إلى السلة";
         }
       }
 
@@ -5957,38 +6851,467 @@
         } else {
           if (currentDisplayedPrice === null) {
             currentDisplayedPrice = currentMealPrice;
-            ctaPriceEl.innerText = `${currentMealPrice.toLocaleString("fr-DZ")} دج`;
+            ctaPriceEl.innerText = window.formatPriceDZD(currentMealPrice);
           } else if (currentDisplayedPrice !== currentMealPrice) {
             animatePriceText(ctaPriceEl, currentDisplayedPrice, currentMealPrice, 200);
           }
         }
       }
 
+      const activeFee = getActiveDeliveryFee();
       const drawerFee = document.getElementById("drawerDeliveryFeeText");
-      if (drawerFee) drawerFee.innerText = `${MENU_CONFIG.rules.deliveryFee} دج`;
+      if (drawerFee) drawerFee.innerText = window.formatPriceDZD(activeFee);
+
+      const addrNotice = document.getElementById("addressDeliveryNoticeText");
+      if (addrNotice) {
+        addrNotice.innerHTML = `التوصيل داخل المدينة فقط (<strong>${escapeHtml(window.formatPriceDZD(activeFee))}</strong>)`;
+      }
+    }
+
+    /**
+     * CUSTOMER PROFILE MEMORY (wingo_customer_profile)
+     */
+    function loadCustomerProfile() {
+      try {
+        const raw = localStorage.getItem("wingo_customer_profile");
+        if (!raw) return;
+        const prof = JSON.parse(raw);
+        if (!prof || typeof prof !== "object") return;
+        const nameEl = document.getElementById("customerNameInput");
+        const phoneEl = document.getElementById("customerPhoneInput");
+        const addrEl = document.getElementById("customerAddressInput");
+        if (nameEl && !nameEl.value.trim() && prof.customer_name) nameEl.value = prof.customer_name;
+        if (phoneEl && !phoneEl.value.trim() && prof.customer_phone) phoneEl.value = prof.customer_phone;
+        if (addrEl && !addrEl.value.trim() && prof.customer_address) addrEl.value = prof.customer_address;
+      } catch (e) {
+        console.warn("Could not load customer profile:", e);
+      }
+    }
+
+    function saveCustomerProfile(profileObj) {
+      try {
+        localStorage.setItem("wingo_customer_profile", JSON.stringify({
+          customer_name: String(profileObj.customer_name || "").trim(),
+          customer_phone: String(profileObj.customer_phone || "").trim(),
+          customer_address: String(profileObj.customer_address || "").trim(),
+        }));
+      } catch (e) {
+        console.warn("Could not save customer profile:", e);
+      }
+    }
+
+    function saveCustomerProfileDraft() {
+      const nameEl = document.getElementById("customerNameInput");
+      const phoneEl = document.getElementById("customerPhoneInput");
+      const addrEl = document.getElementById("customerAddressInput");
+      saveCustomerProfile({
+        customer_name: nameEl ? nameEl.value : "",
+        customer_phone: phoneEl ? phoneEl.value : "",
+        customer_address: addrEl ? addrEl.value : "",
+      });
+    }
+
+    /**
+     * MY ORDERS STORAGE & LIVE STATUS POLLING (wingo_my_orders & wingo_active_orders)
+     */
+    function getMyOrdersFromStorage() {
+      try {
+        const raw = localStorage.getItem("wingo_my_orders");
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function syncActiveOrdersStorage(orders) {
+      try {
+        const list = Array.isArray(orders) ? orders : getMyOrdersFromStorage();
+        const active = list
+          .filter(o => o && o.status !== "completed" && o.status !== "cancelled")
+          .map(o => String(o.order_number || o.id || ""));
+        localStorage.setItem("wingo_active_orders", JSON.stringify(active));
+        updateActiveOrderDot();
+      } catch (e) {}
+    }
+
+    function saveOrderToHistory(orderRecord) {
+      try {
+        const existing = getMyOrdersFromStorage();
+        const filtered = existing.filter(o => String(o.order_number) !== String(orderRecord.order_number));
+        const updated = [orderRecord, ...filtered].slice(0, 5);
+        localStorage.setItem("wingo_my_orders", JSON.stringify(updated));
+        syncActiveOrdersStorage(updated);
+      } catch (e) {
+        console.warn("Could not persist order history:", e);
+      }
+    }
+
+    function updateActiveOrderDot() {
+      const orders = getMyOrdersFromStorage();
+      let activeCount = 0;
+      try {
+        const rawActive = localStorage.getItem("wingo_active_orders");
+        if (rawActive) {
+          const parsed = JSON.parse(rawActive);
+          if (Array.isArray(parsed)) activeCount = parsed.length;
+        }
+      } catch (e) {}
+
+      const dot = document.getElementById("activeOrderDot");
+      if (dot) {
+        dot.style.display = activeCount > 0 ? "block" : "none";
+      }
+
+      const ordersBadge = document.getElementById("drawerTabOrdersCount");
+      if (ordersBadge) {
+        ordersBadge.innerText = orders.length;
+        ordersBadge.style.display = orders.length > 0 ? "inline-flex" : "none";
+      }
+    }
+
+    async function pollMyOrdersStatusFromSupabase() {
+      if (!window.supabase) return;
+      const myOrders = getMyOrdersFromStorage();
+      if (!myOrders.length) return;
+
+      const orderIds = myOrders.map(o => o.order_number).filter(Boolean);
+      if (!orderIds.length) return;
+
+      try {
+        let rows = null;
+        const res = await window.supabase
+          .from("orders")
+          .select("id, order_number, status")
+          .in("order_number", orderIds);
+
+        if (!res.error && Array.isArray(res.data) && res.data.length > 0) {
+          rows = res.data;
+        } else {
+          // Fallback matching by primary key id
+          const idRes = await window.supabase
+            .from("orders")
+            .select("id, status")
+            .in("id", orderIds);
+          if (!idRes.error && Array.isArray(idRes.data) && idRes.data.length > 0) {
+            rows = idRes.data;
+          }
+        }
+
+        if (rows && rows.length > 0) {
+          let changed = false;
+          const updated = myOrders.map(ord => {
+            const match = rows.find(r =>
+              String(r.order_number || "") === String(ord.order_number) ||
+              String(r.id || "") === String(ord.order_number)
+            );
+            if (match && match.status && match.status !== ord.status) {
+              changed = true;
+              return { ...ord, status: match.status };
+            }
+            return ord;
+          });
+
+          if (changed) {
+            localStorage.setItem("wingo_my_orders", JSON.stringify(updated));
+            syncActiveOrdersStorage(updated);
+            if (state.drawerTab === "orders") {
+              renderMyOrdersTab();
+            }
+          }
+        }
+      } catch (err) {
+        // Silent graceful fallback when anon SELECT is blocked by RLS
+      }
+    }
+
+    function buildWhatsAppOrderUrl(orderInfo) {
+      const storeWa = (state.storeSettings && state.storeSettings.whatsapp) || MENU_CONFIG.restaurant.whatsapp;
+      const num = orderInfo.order_number || orderInfo.orderId || "";
+      const cName = orderInfo.customer_name || "";
+      const cAddr = orderInfo.customer_address || orderInfo.address || "";
+      const tot = window.formatPriceDZD(orderInfo.total || 0);
+      let text = `مرحباً مطعم WINGS، أتابع طلبي رقم #${num}\n`;
+      if (cName) text += `• الاسم: ${cName}\n`;
+      if (cAddr) text += `• العنوان: ${cAddr}\n`;
+      text += `• المجموع: ${tot}`;
+      return `https://wa.me/${storeWa}?text=${encodeURIComponent(text)}`;
+    }
+
+    function reorderPreviousOrder(orderNum) {
+      const orders = getMyOrdersFromStorage();
+      const targetOrder = orderNum
+        ? orders.find(o => String(o.order_number) === String(orderNum))
+        : orders[0];
+
+      if (!targetOrder || !Array.isArray(targetOrder.items) || targetOrder.items.length === 0) {
+        showToast("لم يتم العثور على وجبات لإعادة طلبها", "warning");
+        return;
+      }
+
+      state.cartItems = targetOrder.items.map(it => ({
+        ...it,
+        cartItemId: (it.type === "ready-box" ? "ready_" : "custom_") + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        qty: it.qty || 1
+      }));
+      saveCartToStorage();
+      updateCartBadge();
+      switchDrawerTab("cart");
+      showToast("تمت استعادة طلبك السابق إلى السلة", "success");
+    }
+
+    function applyPromoCode() {
+      const input = document.getElementById("promoCodeInput");
+      if (!input) return;
+      const code = input.value.trim().toUpperCase();
+      if (!code) {
+        state.promoFeedback = { type: "error", text: "يرجى إدخال كود الخصم أولاً" };
+        renderCartSummaryDrawer();
+        return;
+      }
+      if (code === "WINGO10") {
+        state.appliedCoupon = "WINGO10";
+        state.promoFeedback = { type: "success", text: "تم تطبيق كود الخصم WINGO10 (خصم 10% على الوجبات)" };
+      } else {
+        state.appliedCoupon = "";
+        state.promoFeedback = { type: "error", text: "كود الخصم غير صالح" };
+      }
+      renderCartSummaryDrawer();
+    }
+
+    function removePromoCode() {
+      state.appliedCoupon = "";
+      state.promoFeedback = null;
+      renderCartSummaryDrawer();
+    }
+
+    function switchDrawerTab(tab) {
+      state.drawerTab = tab === "orders" ? "orders" : "cart";
+      const tabCartBtn = document.getElementById("drawerTabCart");
+      const tabOrdersBtn = document.getElementById("drawerTabOrders");
+      const cartContent = document.getElementById("drawerCartTabContent");
+      const ordersContent = document.getElementById("drawerOrdersTabContent");
+      const titleEl = document.getElementById("drawerMainTitle");
+
+      if (tabCartBtn) {
+        tabCartBtn.classList.toggle("active", state.drawerTab === "cart");
+        tabCartBtn.setAttribute("aria-selected", state.drawerTab === "cart" ? "true" : "false");
+      }
+      if (tabOrdersBtn) {
+        tabOrdersBtn.classList.toggle("active", state.drawerTab === "orders");
+        tabOrdersBtn.setAttribute("aria-selected", state.drawerTab === "orders" ? "true" : "false");
+      }
+
+      if (state.drawerTab === "orders") {
+        if (cartContent) cartContent.style.display = "none";
+        if (ordersContent) ordersContent.style.display = "block";
+        if (titleEl) titleEl.innerText = "طلباتي ومتابعة الطلب";
+        renderMyOrdersTab();
+        pollMyOrdersStatusFromSupabase();
+      } else {
+        if (ordersContent) ordersContent.style.display = "none";
+        if (cartContent) cartContent.style.display = "block";
+        if (titleEl) titleEl.innerText = "سلة الطلبات";
+        renderCartSummaryDrawer();
+      }
+    }
+
+    function getOrderStepState(status) {
+      const s = String(status || "new").toLowerCase();
+      if (s === "cancelled" || s === "canceled") {
+        return { cancelled: true, step: 0, label: "ملغى", badgeClass: "is-cancelled" };
+      }
+      if (s === "ready" || s === "delivering" || s === "completed") {
+        return { cancelled: false, step: 3, label: s === "completed" ? "تم التوصيل" : "في الطريق", badgeClass: "is-delivering" };
+      }
+      if (s === "preparing") {
+        return { cancelled: false, step: 2, label: "قيد التحضير", badgeClass: "is-preparing" };
+      }
+      return { cancelled: false, step: 1, label: "تم الاستلام", badgeClass: "" };
+    }
+
+    function renderMyOrdersTab() {
+      const container = document.getElementById("drawerOrdersTabContent");
+      if (!container) return;
+
+      const orders = getMyOrdersFromStorage();
+      updateActiveOrderDot();
+
+      if (orders.length === 0) {
+        container.innerHTML = `
+          <div class="cart-empty-state">
+            <div class="empty-icon-circle">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--brand-orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+                <rect x="9" y="3" width="6" height="4" rx="2"></rect>
+                <path d="M9 12h6"></path>
+                <path d="M9 16h6"></path>
+              </svg>
+            </div>
+            <div class="empty-title">لا توجد طلبات مسجلة بعد</div>
+            <div class="empty-subtitle">عند إرسال أول طلب، ستتمكن من متابعة حالته هنا وإعادة طلبه بضغطة واحدة.</div>
+            <button type="button" class="empty-back-btn" onclick="switchDrawerTab('cart')">العودة للسلة</button>
+          </div>
+        `;
+        return;
+      }
+
+      const etaWindow = (state.storeSettings && state.storeSettings.estimated_time)
+        ? String(state.storeSettings.estimated_time)
+        : "25–35 دقيقة";
+
+      let cardsHtml = `
+        <div class="orders-tab-header">
+          <span class="orders-tab-heading">آخر طلباتك (${orders.length})</span>
+          <button type="button" class="orders-refresh-btn" onclick="pollMyOrdersStatusFromSupabase()" aria-label="تحديث حالة الطلبات">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>تحديث الحالة</span>
+          </button>
+        </div>
+        <div class="tracking-list">
+      `;
+
+      orders.forEach(ord => {
+        const st = getOrderStepState(ord.status);
+        const createdDate = ord.created_at
+          ? new Date(ord.created_at).toLocaleDateString("ar-DZ", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+          : "";
+        const waUrl = buildWhatsAppOrderUrl(ord);
+        const itemsList = Array.isArray(ord.items) ? ord.items : [];
+        const itemsRowsHtml = itemsList.map(it => `
+          <div class="tracking-item-line">
+            <span>${escapeHtml(it.title || "وجبة أجنحة")} ×${it.qty || 1}</span>
+            <span class="tabular-nums">${window.formatPriceDZD((it.unitPrice || 0) * (it.qty || 1))}</span>
+          </div>
+        `).join("");
+
+        const stepperHtml = st.cancelled ? `
+          <div style="padding: 10px 12px; border-radius: 12px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #FCA5A5; font-size: 12.5px; font-weight: 700;">
+            تم إلغاء هذا الطلب. يمكنك إعادة الطلب في أي وقت.
+          </div>
+        ` : `
+          <div class="tracking-stepper" aria-label="حالة الطلب">
+            <div class="tracking-step ${st.step > 1 ? 'is-done' : (st.step === 1 ? 'is-current' : '')}">
+              <div class="tracking-step-circle">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <span class="tracking-step-label">تم الاستلام</span>
+            </div>
+            <div class="tracking-step ${st.step > 2 ? 'is-done' : (st.step === 2 ? 'is-current' : '')}">
+              <div class="tracking-step-circle">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2v4"></path>
+                  <path d="M5 10h14l-1.5 9h-11z"></path>
+                </svg>
+              </div>
+              <span class="tracking-step-label">قيد التحضير</span>
+            </div>
+            <div class="tracking-step ${st.step >= 3 ? 'is-done' : ''}">
+              <div class="tracking-step-circle">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="1" y="3" width="15" height="13"></rect>
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                  <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                  <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                </svg>
+              </div>
+              <span class="tracking-step-label">في الطريق</span>
+            </div>
+          </div>
+        `;
+
+        cardsHtml += `
+          <div class="tracking-order-card">
+            <div class="tracking-card-top">
+              <span class="tracking-order-num">#${escapeHtml(ord.order_number)}</span>
+              <span class="tracking-status-badge ${st.badgeClass}">${escapeHtml(st.label)}</span>
+              ${createdDate ? `<span class="tracking-order-date">${escapeHtml(createdDate)}</span>` : ""}
+            </div>
+
+            ${stepperHtml}
+
+            ${!st.cancelled ? `
+              <div class="tracking-eta-row">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>وقت التوصيل المقدر: ${escapeHtml(etaWindow)}</span>
+              </div>
+            ` : ""}
+
+            <div class="tracking-items-summary">
+              ${itemsRowsHtml}
+              ${ord.discount > 0 ? `
+                <div class="tracking-item-line" style="color: #34D399;">
+                  <span>الخصم (WINGO10 -10%)</span>
+                  <span class="tabular-nums">-${window.formatPriceDZD(ord.discount)}</span>
+                </div>
+              ` : ""}
+              <div class="tracking-total-row">
+                <span>الإجمالي</span>
+                <span class="tracking-total-val tabular-nums">${window.formatPriceDZD(ord.total)}</span>
+              </div>
+            </div>
+
+            <div class="tracking-actions-row">
+              <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="tracking-wa-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                </svg>
+                <span>واتساب</span>
+              </a>
+              <button type="button" class="tracking-reorder-btn" onclick="reorderPreviousOrder('${escapeHtml(ord.order_number)}')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="1 4 1 10 7 10"></polyline>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+                <span>أعد طلبي السابق</span>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      cardsHtml += `</div>`;
+      container.innerHTML = cardsHtml;
     }
 
     /**
      * ORDER SUMMARY DRAWER & REAL-TIME VALIDATION
      */
-    function openOrderDrawer() {
+    function openOrderDrawer(initialTab = "cart") {
       document.getElementById("drawerCheckoutState").style.display = "block";
       document.getElementById("drawerSuccessState").style.display = "none";
+
+      loadCustomerProfile();
+      updateLivePrice();
 
       const overlay = document.getElementById("orderDrawerOverlay");
       overlay.classList.add("open");
 
+      switchDrawerTab(initialTab);
+    }
+
+    function renderCartSummaryDrawer() {
       const content = document.getElementById("drawerSummaryContent");
       const customerSection = document.querySelector(".customer-form-section");
       const deliveryBanner = document.querySelector(".delivery-banner");
       const submitBtn = document.getElementById("btnSubmitOrder");
+      if (!content) return;
 
       if (state.cartItems.length === 0) {
-        // Empty Cart State
+        const previousOrders = getMyOrdersFromStorage();
+        const hasPrev = previousOrders.length > 0;
         content.innerHTML = `
           <div class="cart-empty-state">
             <div class="empty-icon-circle">
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--brand-orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--brand-orange)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
                 <line x1="3" y1="6" x2="21" y2="6"></line>
                 <path d="M16 10a4 4 0 0 1-8 0"></path>
@@ -5997,6 +7320,15 @@
             <div class="empty-title">سلة طلباتك فارغة</div>
             <div class="empty-subtitle">اختر وجبتك المفضلة وخصصها، ثم أضفها إلى السلة لبدء الطلب</div>
             <button type="button" class="empty-back-btn" onclick="closeOrderDrawer()">تصفح القائمة</button>
+            ${hasPrev ? `
+              <button type="button" class="empty-reorder-btn" onclick="reorderPreviousOrder()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="1 4 1 10 7 10"></polyline>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+                <span>أعد طلبي السابق</span>
+              </button>
+            ` : ""}
           </div>
         `;
         if (customerSection) customerSection.style.display = "none";
@@ -6010,7 +7342,7 @@
       if (submitBtn) submitBtn.style.display = "flex";
 
       let itemsHtml = `
-        <div style="font-size: 13px; font-weight: 800; color: #FFFFFF; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+        <div style="font-size: 13.5px; font-weight: 800; color: #FFFFFF; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
           <span>وجبات الطلب (${getCartCount()}):</span>
         </div>
       `;
@@ -6031,9 +7363,9 @@
             if (d.paidQty === 0) {
               dipText += ` - مجاني)`;
             } else if (d.freeQty === 0) {
-              dipText += ` - +${d.cost} دج)`;
+              dipText += ` - +${window.formatPriceDZD(d.cost)})`;
             } else {
-              dipText += ` - ${d.freeQty} مجاني + ${d.paidQty} بسعر ${d.cost} دج)`;
+              dipText += ` - ${d.freeQty} مجاني + ${d.paidQty} بسعر ${window.formatPriceDZD(d.cost)})`;
             }
             dipsArr.push(dipText);
           });
@@ -6069,17 +7401,17 @@
           <div class="cart-item-card">
             <div class="cart-item-top">
               <div class="cart-item-title">${escapeHtml(item.title)}</div>
-              <div class="cart-item-price">${lineTotal.toLocaleString("fr-DZ")} دج</div>
+              <div class="cart-item-price tabular-nums">${window.formatPriceDZD(lineTotal)}</div>
             </div>
             ${detailsHtml}
             <div class="cart-item-controls">
               <div class="cart-stepper">
-                <button type="button" class="cart-stepper-btn" onclick="handleUpdateCartItemQty('${escapeHtml(item.cartItemId)}', -1)">−</button>
-                <span class="cart-qty-value">${item.qty || 1}</span>
-                <button type="button" class="cart-stepper-btn" onclick="handleUpdateCartItemQty('${escapeHtml(item.cartItemId)}', 1)">+</button>
+                <button type="button" class="cart-stepper-btn" aria-label="إنقاص كمية ${escapeHtml(item.title)}" onclick="handleUpdateCartItemQty('${escapeHtml(item.cartItemId)}', -1)">−</button>
+                <span class="cart-qty-value tabular-nums">${item.qty || 1}</span>
+                <button type="button" class="cart-stepper-btn" aria-label="زيادة كمية ${escapeHtml(item.title)}" onclick="handleUpdateCartItemQty('${escapeHtml(item.cartItemId)}', 1)">+</button>
               </div>
-              <button type="button" class="cart-item-delete" onclick="handleRemoveCartItem('${escapeHtml(item.cartItemId)}')" title="حذف الوجبة">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <button type="button" class="cart-item-delete" onclick="handleRemoveCartItem('${escapeHtml(item.cartItemId)}')" title="حذف الوجبة" aria-label="حذف ${escapeHtml(item.title)} من السلة">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="3 6 5 6 21 6"></polyline>
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                   <line x1="10" y1="11" x2="10" y2="17"></line>
@@ -6091,23 +7423,55 @@
         `;
       });
 
-      const deliveryFee = MENU_CONFIG.rules.deliveryFee;
-      const grandTotal = subtotal + deliveryFee;
+      const discount = calculatePromoDiscount(subtotal);
+      const deliveryFee = getActiveDeliveryFee();
+      const grandTotal = Math.max(0, subtotal - discount) + deliveryFee;
+      const isCouponApplied = state.appliedCoupon === "WINGO10";
 
       itemsHtml += `
-        <div style="margin-top: 14px; border-top: 1px solid rgba(255,248,240,0.15); padding-top: 10px;">
+        <div class="promo-coupon-wrap">
+          <label class="promo-label" for="promoCodeInput">كود الخصم</label>
+          <div class="promo-input-row">
+            <input
+              type="text"
+              id="promoCodeInput"
+              class="promo-input"
+              value="${escapeHtml(state.appliedCoupon || "")}"
+              placeholder="أدخل كود الخصم (مثال: WINGO10)"
+              ${isCouponApplied ? "readonly" : ""}
+            />
+            ${isCouponApplied ? `
+              <button type="button" class="promo-apply-btn is-remove" onclick="removePromoCode()">إزالة</button>
+            ` : `
+              <button type="button" class="promo-apply-btn" onclick="applyPromoCode()">تطبيق</button>
+            `}
+          </div>
+          ${state.promoFeedback ? `
+            <div class="promo-feedback ${state.promoFeedback.type === 'success' ? 'is-success' : 'is-error'}">
+              ${escapeHtml(state.promoFeedback.text)}
+            </div>
+          ` : ""}
+        </div>
+
+        <div style="margin-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 10px;">
           <div class="drawer-item-row">
             <span class="drawer-item-label">المجموع الفرعي:</span>
-            <span class="drawer-item-value">${subtotal.toLocaleString("fr-DZ")} دج</span>
+            <span class="drawer-item-value tabular-nums">${window.formatPriceDZD(subtotal)}</span>
           </div>
+          ${discount > 0 ? `
+            <div class="drawer-item-row" style="margin-top: 4px;">
+              <span class="drawer-item-label" style="color: #34D399; font-weight: 700;">الخصم (WINGO10 -10%):</span>
+              <span class="drawer-item-value tabular-nums" style="color: #34D399; font-weight: 800;">-${window.formatPriceDZD(discount)}</span>
+            </div>
+          ` : ""}
           <div class="drawer-item-row" style="margin-top: 4px;">
-            <span class="drawer-item-label">التوصيل (المدية):</span>
-            <span class="drawer-item-value" style="color: #F97316; font-weight: 800;">${deliveryFee} دج</span>
+            <span class="drawer-item-label">التوصيل (داخل المدينة فقط):</span>
+            <span class="drawer-item-value tabular-nums" style="color: #FF9433; font-weight: 800;">${window.formatPriceDZD(deliveryFee)}</span>
           </div>
-          <div class="drawer-item-row" style="margin-top: 6px; border-top: 1px solid rgba(255,248,240,0.2); padding-top: 10px;">
-            <span class="drawer-item-label" style="font-weight: 900; color: #FFF8F0; font-size: 14px;">المجموع الكلي للدفع:</span>
-            <span class="drawer-item-value" style="color: #F97316; font-size: 18px; font-weight: 900;">
-              ${grandTotal.toLocaleString("fr-DZ")} دج
+          <div class="drawer-item-row" style="margin-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.16); padding-top: 10px;">
+            <span class="drawer-item-label" style="font-weight: 900; color: #FFFFFF; font-size: 14px;">المجموع الكلي للدفع:</span>
+            <span class="drawer-item-value tabular-nums" style="color: #FF9433; font-size: 18px; font-weight: 900;">
+              ${window.formatPriceDZD(grandTotal)}
             </span>
           </div>
         </div>
@@ -6126,8 +7490,8 @@
           submitBtn.style.cursor = "pointer";
           submitBtn.innerHTML = `
             <span>تأكيد الطلب الآن</span>
-            <span>(${grandTotal.toLocaleString("fr-DZ")} دج)</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <span class="tabular-nums">(${window.formatPriceDZD(grandTotal)})</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
           `;
@@ -6147,14 +7511,14 @@
       item.qty = (item.qty || 1) + delta;
       saveCartToStorage();
       updateCartBadge();
-      openOrderDrawer();
+      renderCartSummaryDrawer();
     }
 
     function handleRemoveCartItem(cartItemId) {
       state.cartItems = state.cartItems.filter(it => it.cartItemId !== cartItemId);
       saveCartToStorage();
       updateCartBadge();
-      openOrderDrawer();
+      renderCartSummaryDrawer();
     }
 
     function closeOrderDrawer() {
@@ -6175,6 +7539,7 @@
         errEl.classList.remove("visible");
         errEl.innerText = "";
       }
+      saveCustomerProfileDraft();
     }
 
     function handleAddressInput(input) {
@@ -6184,6 +7549,7 @@
         errEl.classList.remove("visible");
         errEl.innerText = "";
       }
+      saveCustomerProfileDraft();
     }
 
     function showError(inputId, errorId, message) {
@@ -6196,20 +7562,48 @@
       }
     }
 
-    function escapeHtml(str) {
-      if (!str) return "";
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
+    function normalizeAlgerianPhone(rawPhone) {
+      const arabicMap = {
+        "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+        "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+        "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
+        "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9"
+      };
+      let normalized = String(rawPhone || "")
+        .replace(/[٠-٩۰-۹]/g, ch => arabicMap[ch] || ch)
+        .replace(/[\s\-\.\(\)]+/g, "");
+
+      if (normalized.startsWith("+213")) {
+        normalized = "0" + normalized.slice(4);
+      } else if (normalized.startsWith("00213")) {
+        normalized = "0" + normalized.slice(5);
+      } else if (normalized.startsWith("213") && normalized.length === 12) {
+        normalized = "0" + normalized.slice(3);
+      }
+      return normalized;
+    }
+
+    function showOrderErrorBanner(msg) {
+      const banner = document.getElementById("orderErrorBanner");
+      const msgEl = document.getElementById("orderErrorBannerMsg");
+      if (msgEl) msgEl.innerText = msg;
+      if (banner) {
+        banner.style.display = "flex";
+        banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function hideOrderErrorBanner() {
+      const banner = document.getElementById("orderErrorBanner");
+      if (banner) banner.style.display = "none";
     }
 
     /**
      * ORDER CONFIRMATION & STRICT ALGERIAN VALIDATION WITH ANTI-SPAM COOLDOWN
      */
     async function handleConfirmOrder() {
+      hideOrderErrorBanner();
+
       if (state.isStoreOpen === false) {
         showToast("المطعم مغلق حالياً — سنعاود استقبال الطلبات قريباً", "error");
         return;
@@ -6232,42 +7626,35 @@
         return;
       }
 
+      const nameInput = document.getElementById("customerNameInput");
       const phoneInput = document.getElementById("customerPhoneInput");
       const addressInput = document.getElementById("customerAddressInput");
       const notesInput = document.getElementById("customerNotesInput");
 
-      const rawPhone = phoneInput.value.trim();
-      const rawAddress = addressInput.value.trim();
+      const customerName = nameInput ? nameInput.value.trim() : "";
+      const rawPhone = phoneInput ? phoneInput.value.trim() : "";
+      const rawAddress = addressInput ? addressInput.value.trim() : "";
       const notes = notesInput ? notesInput.value.trim() : "";
 
-      // Strip all spaces, dashes, dots, and brackets
-      let cleanPhone = rawPhone.replace(/\s+/g, "").replace(/[\-\.\(\)]/g, "");
-      // Normalize international Algerian prefixes: +213, 00213, 213 -> 0
-      if (cleanPhone.startsWith("+213")) {
-        cleanPhone = "0" + cleanPhone.slice(4);
-      } else if (cleanPhone.startsWith("00213")) {
-        cleanPhone = "0" + cleanPhone.slice(5);
-      } else if (cleanPhone.startsWith("213") && cleanPhone.length === 12) {
-        cleanPhone = "0" + cleanPhone.slice(3);
-      }
+      const cleanPhone = normalizeAlgerianPhone(rawPhone);
       let hasError = false;
       let firstInvalidInput = null;
 
-      // Validate Phone Number (Strict Algerian Mobile Format: ^0[567]\d{8}$)
-      const algerianMobileRegex = /^0[567]\d{8}$/;
+      // Validate Phone Number (Strict Algerian Mobile Format: /^(05|06|07)[0-9]{8}$/)
+      const algerianMobileRegex = /^(05|06|07)[0-9]{8}$/;
       if (!cleanPhone) {
         showError("customerPhoneInput", "errorPhone", "يرجى إدخال رقم الهاتف للتواصل معك لتسليم الطلب");
         hasError = true;
         if (!firstInvalidInput) firstInvalidInput = phoneInput;
       } else if (!algerianMobileRegex.test(cleanPhone)) {
-        showError("customerPhoneInput", "errorPhone", "رقم هاتف جزائري غير صحيح. يرجى إدخال رقم جوال مكون من 10 أرقام يبدأ بـ 05 أو 06 أو 07");
+        showError("customerPhoneInput", "errorPhone", "رقم هاتف جزائري غير صحيح. يجب أن يتكون من 10 أرقام ويبدأ بـ 05 أو 06 أو 07");
         hasError = true;
         if (!firstInvalidInput) firstInvalidInput = phoneInput;
       }
 
       // Validate Delivery Address
       if (!rawAddress || rawAddress.length < 4) {
-        showError("customerAddressInput", "errorAddress", "يرجى كتابة عنوان التوصيل بالتفصيل (الحي، الشارع، المعلم بالمدية)");
+        showError("customerAddressInput", "errorAddress", "يرجى كتابة عنوان التوصيل داخل المدينة (الحي، الشارع، المعلم)");
         hasError = true;
         if (!firstInvalidInput) firstInvalidInput = addressInput;
       }
@@ -6285,8 +7672,26 @@
         return;
       }
 
+      // Save customer profile for future visits
+      saveCustomerProfile({
+        customer_name: customerName,
+        customer_phone: cleanPhone,
+        customer_address: rawAddress,
+      });
+
       const subtotal = calculateCartSubtotal();
-      const grandTotal = subtotal + MENU_CONFIG.rules.deliveryFee;
+      const discount = calculatePromoDiscount(subtotal);
+      const deliveryFee = getActiveDeliveryFee();
+      const grandTotal = Math.max(0, subtotal - discount) + deliveryFee;
+      const appliedCoupon = state.appliedCoupon || "";
+
+      const noteParts = [];
+      if (customerName) noteParts.push(`الاسم: ${customerName}`);
+      if (appliedCoupon && discount > 0) {
+        noteParts.push(`كود الخصم: ${appliedCoupon} (-10% = -${window.formatPriceDZD(discount)} | الإجمالي بعد الخصم: ${window.formatPriceDZD(grandTotal)})`);
+      }
+      if (notes) noteParts.push(notes);
+      const combinedNotes = noteParts.join(" | ");
 
       // Lock UI immediately against double-submission
       state.isSubmittingOrder = true;
@@ -6309,15 +7714,15 @@
           submitBtn.style.cursor = "pointer";
           submitBtn.innerHTML = `
             <span>تأكيد الطلب الآن</span>
-            <span>(${grandTotal.toLocaleString("fr-DZ")} دج)</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <span class="tabular-nums">(${window.formatPriceDZD(grandTotal)})</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
           `;
         }
       }
 
-      const orderedItems = [...state.cartItems];
+      const orderedItems = state.cartItems.map(it => ({ ...it }));
 
       // Open ReceiptPrinter modal immediately in processing state
       openReceiptPrinter("processing");
@@ -6331,26 +7736,35 @@
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
+            customer_name: customerName || undefined,
             customer_phone: cleanPhone,
             customer_address: rawAddress,
-            notes: notes || "",
+            notes: combinedNotes || "",
             items: orderedItems,
+            subtotal: subtotal,
+            delivery_fee: deliveryFee,
+            discount: discount || 0,
+            coupon_code: appliedCoupon || undefined,
+            total: grandTotal,
           }),
         });
 
         result = await response.json();
 
         if (!response.ok || !result.success) {
-          const errMsg = result && result.error ? result.error : "تعذر تأكيد طلبك حالياً، يرجى إعادة المحاولة";
-          closeReceiptPrinter();
+          const errMsg = result && result.error ? result.error : "تعذر تأكيد طلبك حالياً، يرجى إعادة المحاولة.";
+          closeReceiptPrinter(false);
+          showOrderErrorBanner(errMsg);
           showToast(errMsg, "error");
           restoreSubmitBtn();
           return;
         }
       } catch (netErr) {
         console.error("Order submission network error:", netErr);
-        closeReceiptPrinter();
-        showToast("فشل الاتصال بالخادم لتسجيل طلبك. يرجى التحقق من اتصالك بالإنترنت والمحاولة مجدداً.", "error");
+        const netMsg = "تعذر الاتصال بالخادم بسبب ضعف الشبكة. سلتك محفوظة كما هي، اضغط إعادة المحاولة.";
+        closeReceiptPrinter(false);
+        showOrderErrorBanner(netMsg);
+        showToast(netMsg, "error");
         restoreSubmitBtn();
         return;
       }
@@ -6361,13 +7775,33 @@
       restoreSubmitBtn();
 
       const orderId = result.orderId || Math.floor(100000 + Math.random() * 900000);
-      const verifiedTotal = typeof result.total === "number" ? result.total : grandTotal;
+      const serverTotal = typeof result.total === "number" ? result.total : grandTotal;
+      const finalTotal = discount > 0 ? grandTotal : serverTotal;
+
+      // Save to My Orders History & Active Orders Dot
+      const orderRecord = {
+        order_number: String(orderId),
+        created_at: new Date().toISOString(),
+        items: orderedItems,
+        subtotal: subtotal,
+        delivery_fee: deliveryFee,
+        discount: discount,
+        coupon_code: appliedCoupon || "",
+        total: finalTotal,
+        customer_name: customerName,
+        customer_phone: cleanPhone,
+        customer_address: rawAddress,
+        status: "new",
+      };
+      saveOrderToHistory(orderRecord);
+      pollMyOrdersStatusFromSupabase();
 
       // 3. Build WhatsApp Message (Clean, professional, zero emojis)
       let msg = `*طلب جديد من مطعم WINGS (المدية)*\n`;
       msg += `------------------------------------\n`;
       msg += `• رقم الطلب: #${orderId}\n`;
-      msg += `• نوع الخدمة: توصيل سريع داخل ولاية المدية\n`;
+      msg += `• نوع الخدمة: توصيل سريع داخل المدينة\n`;
+      if (customerName) msg += `• الاسم: ${customerName}\n`;
       msg += `• رقم الهاتف: ${cleanPhone}\n`;
       msg += `• عنوان التوصيل: ${rawAddress}\n`;
       if (notes) msg += `• ملاحظات: ${notes}\n`;
@@ -6377,7 +7811,7 @@
       orderedItems.forEach((item, index) => {
         const lineTotal = item.unitPrice * (item.qty || 1);
         if (item.type === "custom") {
-          msg += `[${index + 1}] ${item.title} (×${item.qty || 1}) — ${lineTotal.toLocaleString("fr-DZ")} دج\n`;
+          msg += `[${index + 1}] ${item.title} (×${item.qty || 1}) — ${window.formatPriceDZD(lineTotal)}\n`;
           msg += `    - درجة الحرارة: ${item.spiceTitle}\n`;
 
           if (item.selectedDips && Object.keys(item.selectedDips).length > 0) {
@@ -6385,7 +7819,7 @@
             const dipsInfo = calculateDipsBreakdown(item.selectedDips, freeAllowance);
             const dipsStr = dipsInfo.items.map(d => {
               if (d.paidQty === 0) return `${d.name} ×${d.qty} (مجاني)`;
-              if (d.freeQty === 0) return `${d.name} ×${d.qty} (+${d.cost} دج)`;
+              if (d.freeQty === 0) return `${d.name} ×${d.qty} (+${window.formatPriceDZD(d.cost)})`;
               return `${d.name} ×${d.qty} (${d.freeQty} مجاني + ${d.paidQty} مدفوع)`;
             }).join(", ");
             msg += `    - الصوصات (${freeAllowance} مجانية): ${dipsStr}\n`;
@@ -6400,7 +7834,7 @@
             msg += `    - الإضافات: ${sidesStr}\n`;
           }
         } else {
-          msg += `[${index + 1}] ${item.title} (${item.boxCode}) (×${item.qty || 1}) — ${lineTotal.toLocaleString("fr-DZ")} دج\n`;
+          msg += `[${index + 1}] ${item.title} (${item.boxCode}) (×${item.qty || 1}) — ${window.formatPriceDZD(lineTotal)}\n`;
           msg += `    - صوص: ${item.sauceName} • درجة الحرارة: ${item.spiceTitle}\n`;
           if (item.includesSummary) {
             msg += `    - يتضمن: ${item.includesSummary}\n`;
@@ -6409,16 +7843,21 @@
       });
 
       msg += `------------------------------------\n`;
-      msg += `• المجموع الفرعي: ${subtotal.toLocaleString("fr-DZ")} دج\n`;
-      msg += `• رسوم التوصيل (المدية): ${MENU_CONFIG.rules.deliveryFee} دج\n`;
-      msg += `• المجموع النهائي للدفع: *${verifiedTotal.toLocaleString("fr-DZ")} دج*\n`;
+      msg += `• المجموع الفرعي: ${window.formatPriceDZD(subtotal)}\n`;
+      if (discount > 0) {
+        msg += `• الخصم (${appliedCoupon} -10%): -${window.formatPriceDZD(discount)}\n`;
+      }
+      msg += `• التوصيل (داخل المدينة): ${window.formatPriceDZD(deliveryFee)}\n`;
+      msg += `• المجموع النهائي للدفع: *${window.formatPriceDZD(finalTotal)}*\n`;
       msg += `------------------------------------\n`;
       msg += `شكراً لاختياركم مطعم WINGS!`;
 
-      const whatsappUrl = `https://api.whatsapp.com/send?phone=${MENU_CONFIG.restaurant.whatsapp}&text=${encodeURIComponent(msg)}`;
+      const whatsappUrl = `https://wa.me/${MENU_CONFIG.restaurant.whatsapp}?text=${encodeURIComponent(msg)}`;
 
-      // 4. Clear Cart & Close Drawer Upon Successful Order
+      // 4. Clear Cart & Coupon & Close Drawer Upon Successful Order
       state.cartItems = [];
+      state.appliedCoupon = "";
+      state.promoFeedback = null;
       saveCartToStorage();
       updateCartBadge();
       closeOrderDrawer();
@@ -6433,18 +7872,21 @@
           hour: "2-digit",
           minute: "2-digit"
         }),
+        name: customerName,
         phone: cleanPhone,
         address: rawAddress,
         notes: notes || "",
         items: orderedItems,
         subtotal: subtotal,
-        deliveryFee: MENU_CONFIG.rules.deliveryFee,
-        total: verifiedTotal,
+        discount: discount,
+        couponCode: appliedCoupon,
+        deliveryFee: deliveryFee,
+        total: finalTotal,
         whatsappUrl: whatsappUrl
       };
 
       setReceiptPrinterStage("printing", receiptData);
-      renderOrderSuccessScreen(orderId, cleanPhone, rawAddress, notes, verifiedTotal, whatsappUrl, orderedItems);
+      renderOrderSuccessScreen(orderId, cleanPhone, rawAddress, notes, finalTotal, whatsappUrl, orderedItems);
     }
 
     /* ==========================================================
@@ -6460,7 +7902,7 @@
       setReceiptPrinterStage(stage || "processing", initialData);
     }
 
-    function closeReceiptPrinter() {
+    function closeReceiptPrinter(shouldReset = true) {
       if (receiptPrinterTimer) {
         clearTimeout(receiptPrinterTimer);
         receiptPrinterTimer = null;
@@ -6471,10 +7913,12 @@
       if (paper) {
         paper.classList.remove("is-printing", "is-complete");
       }
-      handleNewOrder();
-      const scrollArea = document.getElementById("appContentScroll");
-      if (scrollArea) scrollArea.scrollTo({ top: 0, behavior: "smooth" });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (shouldReset) {
+        handleNewOrder();
+        const scrollArea = document.getElementById("appContentScroll");
+        if (scrollArea) scrollArea.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     }
 
     function setReceiptPrinterStage(stage, data) {
@@ -6560,11 +8004,14 @@
       const orderId = escapeHtml(data.orderId || "10001");
       const dateStr = escapeHtml(data.date || new Date().toLocaleDateString("ar-DZ", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }));
       const phone = escapeHtml(data.phone || "");
+      const name = escapeHtml(data.name || "");
       const address = escapeHtml(data.address || "");
       const notes = escapeHtml(data.notes || "");
       const subtotal = typeof data.subtotal === "number" ? data.subtotal : calculateCartSubtotal();
-      const deliveryFee = typeof data.deliveryFee === "number" ? data.deliveryFee : MENU_CONFIG.rules.deliveryFee;
-      const total = typeof data.total === "number" ? data.total : (subtotal + deliveryFee);
+      const discount = typeof data.discount === "number" ? data.discount : 0;
+      const couponCode = escapeHtml(data.couponCode || "");
+      const deliveryFee = typeof data.deliveryFee === "number" ? data.deliveryFee : getActiveDeliveryFee();
+      const total = typeof data.total === "number" ? data.total : (Math.max(0, subtotal - discount) + deliveryFee);
       const items = Array.isArray(data.items) ? data.items : [];
 
       let itemsHtml = "";
@@ -6607,8 +8054,8 @@
           itemsHtml += `
             <div class="receipt-item-block">
               <div class="receipt-item-main">
-                <span>${escapeHtml(it.title || "وجبة أجنحة")} <span style="font-weight: normal; color: #71717A;">×${qty}</span></span>
-                <span style="font-family: monospace; font-weight: 900; color: #18181B;">${lineTotal.toLocaleString("fr-DZ")} دج</span>
+                <span>${escapeHtml(it.title || "وجبة أجنحة")} <span style="font-weight: normal; color: #52525B;">×${qty}</span></span>
+                <span class="tabular-nums" style="font-weight: 900; color: #18181B;">${window.formatPriceDZD(lineTotal)}</span>
               </div>
               ${subDetails.length > 0 ? `<div class="receipt-item-sub">${subDetails.join(" • ")}</div>` : ""}
             </div>
@@ -6639,10 +8086,16 @@
               <span class="receipt-meta-label">التاريخ:</span>
               <span class="receipt-meta-val">${dateStr}</span>
             </div>
+            ${name ? `
+              <div class="receipt-meta-row">
+                <span class="receipt-meta-label">الاسم:</span>
+                <span class="receipt-meta-val">${name}</span>
+              </div>
+            ` : ""}
             ${phone ? `
               <div class="receipt-meta-row">
                 <span class="receipt-meta-label">الهاتف:</span>
-                <span class="receipt-meta-val" dir="ltr" style="font-family: monospace;">${phone}</span>
+                <span class="receipt-meta-val tabular-nums" dir="ltr">${phone}</span>
               </div>
             ` : ""}
             ${address ? `
@@ -6673,15 +8126,21 @@
           <div class="receipt-totals-list">
             <div class="receipt-total-row">
               <span>المجموع الفرعي:</span>
-              <span style="font-family: monospace; font-weight: 700;">${subtotal.toLocaleString("fr-DZ")} دج</span>
+              <span class="tabular-nums" style="font-weight: 700;">${window.formatPriceDZD(subtotal)}</span>
             </div>
+            ${discount > 0 ? `
+              <div class="receipt-total-row" style="color: #059669; font-weight: 700;">
+                <span>الخصم (${couponCode || 'WINGO10'} -10%):</span>
+                <span class="tabular-nums">-${window.formatPriceDZD(discount)}</span>
+              </div>
+            ` : ""}
             <div class="receipt-total-row">
-              <span>التوصيل (المدية):</span>
-              <span style="font-family: monospace; font-weight: 700;">${deliveryFee} دج</span>
+              <span>التوصيل (داخل المدينة):</span>
+              <span class="tabular-nums" style="font-weight: 700;">${window.formatPriceDZD(deliveryFee)}</span>
             </div>
             <div class="receipt-grand-total">
               <span>الإجمالي للدفع:</span>
-              <span class="receipt-grand-amount">${total.toLocaleString("fr-DZ")} دج</span>
+              <span class="receipt-grand-amount tabular-nums">${window.formatPriceDZD(total)}</span>
             </div>
           </div>
 
@@ -6745,7 +8204,7 @@
               <div class="receipt-barcode-code">* WINGO-ORD-${orderId} *</div>
             </div>
 
-            <div class="receipt-thankyou">شكراً لطلبكم من مطعم WINGO! 🍗</div>
+            <div class="receipt-thankyou">شكراً لطلبكم من مطعم WINGO!</div>
           </div>
         </div>
       `;
@@ -6759,13 +8218,13 @@
       let itemsRecapHtml = "";
       if (orderedItems && orderedItems.length > 0) {
         itemsRecapHtml = `
-          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-weight: 800;">الوجبات المطلوبة:</div>
+          <div style="font-size: 12.5px; color: #CBD5E1; margin-bottom: 6px; font-weight: 800;">الوجبات المطلوبة:</div>
         `;
         orderedItems.forEach(it => {
           itemsRecapHtml += `
-            <div class="drawer-item-row" style="font-size: 12px;">
+            <div class="drawer-item-row" style="font-size: 12.5px;">
               <span class="drawer-item-label">${escapeHtml(it.title)} (×${it.qty || 1}):</span>
-              <span class="drawer-item-value">${(it.unitPrice * (it.qty || 1)).toLocaleString("fr-DZ")} دج</span>
+              <span class="drawer-item-value tabular-nums">${window.formatPriceDZD(it.unitPrice * (it.qty || 1))}</span>
             </div>
           `;
         });
@@ -6774,21 +8233,21 @@
       successEl.innerHTML = `
         <div class="success-screen">
           <div class="success-icon-wrap">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--brand-orange)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--brand-orange)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
               <polyline points="22 4 12 14.01 9 11.01"></polyline>
             </svg>
           </div>
 
           <h2 class="success-title">تم تسجيل طلبك بنجاح!</h2>
-          <div class="success-order-num">رقم الطلب: #${escapeHtml(orderId)}</div>
+          <div class="order-id-pill tabular-nums">رقم الطلب: #${escapeHtml(orderId)}</div>
 
-          <p class="success-delivery-pill">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-inline-end:5px;">
+          <p class="eta-text">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-inline-end:5px;" aria-hidden="true">
               <circle cx="12" cy="12" r="10"></circle>
               <polyline points="12 6 12 12 16 14"></polyline>
             </svg>
-            وقت التوصيل المقدر: 30 - 45 دقيقة (ولاية المدية)
+            وقت التوصيل المقدر: 25–35 دقيقة (داخل المدينة)
           </p>
 
           <div class="success-recap-card">
@@ -6798,40 +8257,45 @@
             ${itemsRecapHtml}
             <div class="drawer-item-row" style="margin-top: 6px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 6px;">
               <span class="drawer-item-label">الهاتف:</span>
-              <span class="drawer-item-value" dir="ltr">${phone}</span>
+              <span class="drawer-item-value tabular-nums" dir="ltr">${escapeHtml(phone)}</span>
             </div>
             <div class="drawer-item-row">
               <span class="drawer-item-label">العنوان:</span>
-              <span class="drawer-item-value">${address}</span>
+              <span class="drawer-item-value">${escapeHtml(address)}</span>
             </div>
             ${notes ? `
               <div class="drawer-item-row">
                 <span class="drawer-item-label">ملاحظات:</span>
-                <span class="drawer-item-value">${notes}</span>
+                <span class="drawer-item-value">${escapeHtml(notes)}</span>
               </div>
             ` : ''}
             <div class="drawer-item-row" style="margin-top: 6px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;">
               <span class="drawer-item-label" style="font-weight: 800; color: white;">المبلغ للدفع عند الاستلام:</span>
-              <span class="drawer-item-value" style="color: var(--brand-orange); font-size: 16px; font-weight: 900;">
-                ${total.toLocaleString("fr-DZ")} دج
+              <span class="drawer-item-value tabular-nums" style="color: var(--brand-orange); font-size: 16px; font-weight: 900;">
+                ${window.formatPriceDZD(total)}
               </span>
             </div>
           </div>
 
           <div class="success-note-card">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
             </svg>
             <span>سنتواصل معك قريباً لتأكيد التوصيل</span>
           </div>
 
-          <button class="new-order-btn" onclick="handleNewOrder()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="1 4 1 10 7 10"></polyline>
-              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-            </svg>
-            <span>طلب وجبة جديدة</span>
-          </button>
+          <div style="display:flex; flex-direction:column; gap:8px; width:100%;">
+            <button type="button" class="confirm-btn" onclick="switchDrawerTab('orders')" style="padding:13px 20px; font-size:14px;">
+              <span>تتبع طلبي في طلباتي</span>
+            </button>
+            <button type="button" class="new-order-btn" onclick="handleNewOrder()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="1 4 1 10 7 10"></polyline>
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+              </svg>
+              <span>طلب وجبة جديدة</span>
+            </button>
+          </div>
         </div>
       `;
     }
@@ -6839,13 +8303,11 @@
     function handleNewOrder() {
       handleResetMenu();
       state.cartItems = [];
+      state.appliedCoupon = "";
+      state.promoFeedback = null;
       saveCartToStorage();
       updateCartBadge();
-      const phoneInput = document.getElementById("customerPhoneInput");
-      const addressInput = document.getElementById("customerAddressInput");
       const notesInput = document.getElementById("customerNotesInput");
-      if (phoneInput) phoneInput.value = "";
-      if (addressInput) addressInput.value = "";
       if (notesInput) notesInput.value = "";
       closeOrderDrawer();
     }
