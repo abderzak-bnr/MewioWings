@@ -19,19 +19,26 @@ import {
   RefreshCw,
   AlertTriangle,
   Lock,
-  Mail,
   User,
   ChevronLeft,
   ChevronRight,
   UtensilsCrossed,
   Check,
   Database,
+  Tag,
 } from 'lucide-react';
 import { gsap, useGSAP } from '../lib/gsap';
 import { createDemoOrders } from '../lib/demo-data';
+import {
+  PromoCode,
+  DEFAULT_PROMO_CODES,
+  parsePromoFromMenuItem,
+  serializePromoToMenuItem,
+} from '../lib/pricing';
 
 import { LiveOrdersCenter } from './components/LiveOrdersCenter';
 import { MenuManager, MenuItem } from './components/MenuManager';
+import { PromoCodesManager } from './components/PromoCodesManager';
 import { SalesAnalytics } from './components/SalesAnalytics';
 import { StoreSettings, StoreSettingsData } from './components/StoreSettings';
 import {
@@ -42,7 +49,7 @@ import {
   getSampleOrderForTestPrint,
 } from './receiptPrinterHelper';
 
-type DashboardTab = 'orders' | 'menu' | 'analytics' | 'settings';
+type DashboardTab = 'orders' | 'menu' | 'promos' | 'analytics' | 'settings';
 
 export default function AdminDashboard() {
   const [session, setSession] = useState<any>(null);
@@ -50,8 +57,7 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('orders');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
 
-  // Authentication State
-  const [email, setEmail] = useState('');
+  // Authentication State (Server-side JWT HttpOnly Cookie)
   const [password, setPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -63,8 +69,18 @@ export default function AdminDashboard() {
   const [demoOrders, setDemoOrders] = useState<any[]>(() => createDemoOrders());
   const userToggledDemoRef = useRef<boolean>(false);
 
-  // Menu State
+  // Menu & Promo Codes State
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [promoCodes, setPromoCodes] = useState<PromoCode[]>(() => {
+    try {
+      const saved = localStorage.getItem('wingo_admin_promo_codes');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return DEFAULT_PROMO_CODES;
+  });
   const [menuLoading, setMenuLoading] = useState<boolean>(false);
 
   // Store Settings State
@@ -171,21 +187,56 @@ export default function AdminDashboard() {
     { scope: tabPanelRef, dependencies: [activeTab] }
   );
 
-  // Check Supabase Auth Session on mount
+  // Check Server-Side JWT Cookie Session on mount
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    });
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'include' });
+        if (!active) return;
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.authenticated) {
+            setSession({ role: data.role || 'admin' });
+            if (window.location.pathname === '/admin/login') {
+              window.history.replaceState({}, '', '/admin');
+            }
+          } else {
+            setSession(null);
+            if (window.location.pathname !== '/admin/login') {
+              window.history.replaceState({}, '', '/admin/login');
+            }
+          }
+        } else {
+          setSession(null);
+          if (window.location.pathname !== '/admin/login') {
+            window.history.replaceState({}, '', '/admin/login');
+          }
+        }
+      } catch {
+        if (active) {
+          setSession(null);
+          if (window.location.pathname !== '/admin/login') {
+            window.history.replaceState({}, '', '/admin/login');
+          }
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const handleUnauthorizedSession = () => {
+    setSession(null);
+    if (typeof window !== 'undefined' && window.location.pathname !== '/admin/login') {
+      window.history.replaceState({}, '', '/admin/login');
+    }
+    toast.error('انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً');
+  };
 
   // Fetch initial data & Realtime subscriptions
   useEffect(() => {
@@ -193,6 +244,7 @@ export default function AdminDashboard() {
 
     fetchOrders();
     fetchMenuItems();
+    fetchPromos();
     fetchSettings();
 
     const channel = supabase
@@ -232,23 +284,31 @@ export default function AdminDashboard() {
     };
   }, [session]);
 
-  // Auth Handlers
+  // Auth Handlers (HttpOnly JWT Cookie)
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
     setAuthLoading(true);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ password }),
       });
-      if (error) throw error;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.authenticated) {
+        throw new Error(data?.error || 'كلمة المرور غير صحيحة');
+      }
+      setSession({ role: data.role || 'admin' });
+      setPassword('');
+      if (window.location.pathname !== '/admin') {
+        window.history.replaceState({}, '', '/admin');
+      }
       toast.success('تم تسجيل الدخول بنجاح');
     } catch (err: any) {
-      setAuthError(
-        err.message || 'تعذر تسجيل الدخول. يرجى التحقق من البريد الإلكتروني وكلمة المرور.'
-      );
+      setAuthError(err.message || 'تعذر تسجيل الدخول. يرجى التحقق من كلمة المرور.');
       toast.error('فشل تسجيل الدخول');
     } finally {
       setAuthLoading(false);
@@ -257,8 +317,11 @@ export default function AdminDashboard() {
 
   const handleLogout = async () => {
     try {
-      await supabase.auth.signOut();
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
       setSession(null);
+      if (window.location.pathname !== '/admin/login') {
+        window.history.replaceState({}, '', '/admin/login');
+      }
       toast.info('تم تسجيل الخروج');
     } catch (err: any) {
       console.error('Logout error:', err);
@@ -339,17 +402,19 @@ export default function AdminDashboard() {
     toast.success('تم إرسال وصل تجريبي للطباعة (80mm)');
   };
 
-  // Orders Actions
+  // Orders Actions (Protected via JWT Cookie API)
   const fetchOrders = async () => {
     setOrdersLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (!error && data) {
-        setOrders(data);
-        if (data.length === 0 && !userToggledDemoRef.current) {
+      const res = await fetch('/api/orders', { credentials: 'include' });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+        return;
+      }
+      const data = await res.json();
+      if (res.ok && Array.isArray(data?.orders)) {
+        setOrders(data.orders);
+        if (data.orders.length === 0 && !userToggledDemoRef.current) {
           setDemoMode(true);
         }
       }
@@ -368,7 +433,6 @@ export default function AdminDashboard() {
       cancelled: 'ملغى',
     };
 
-    // If in Demo Mode, update local demo orders only (never mutate live Supabase DB)
     if (demoMode || String(orderId).startsWith('demo-')) {
       setDemoOrders((prev) =>
         prev.map((o) => (String(o.id) === String(orderId) ? { ...o, status: newStatus } : o))
@@ -378,35 +442,58 @@ export default function AdminDashboard() {
     }
 
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({ status: newStatus })
-        .eq('id', orderId);
-
-      if (!error) {
+      const res = await fetch('/api/orders', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ id: orderId, status: newStatus }),
+      });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+        return;
+      }
+      const data = await res.json();
+      if (res.ok) {
         setOrders((prev) =>
           prev.map((o) => (String(o.id) === String(orderId) ? { ...o, status: newStatus } : o))
         );
         toast.success(`تم تحديث حالة الطلب: ${statusMap[newStatus] || newStatus}`);
       } else {
-        toast.error('تعذر تحديث حالة الطلب: ' + error.message);
+        toast.error('تعذر تحديث حالة الطلب: ' + (data?.error || 'خطأ غير متوقع'));
       }
     } catch (err: any) {
       console.error('Error updating order status:', err);
-      toast.error('خطأ في الاتصال بقاعدة البيانات');
+      toast.error('خطأ في الاتصال بالخادم');
     }
   };
 
-  // Menu Actions
+  // Menu & Promo Actions (Protected via JWT Cookie API)
+  const fetchPromos = async () => {
+    try {
+      const res = await fetch('/api/promos', { credentials: 'include' });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+        return;
+      }
+      const data = await res.json();
+      if (res.ok && Array.isArray(data?.promos)) {
+        setPromoCodes(data.promos);
+        try {
+          localStorage.setItem('wingo_admin_promo_codes', JSON.stringify(data.promos));
+        } catch {}
+      }
+    } catch (err) {
+      console.error('Error fetching promos:', err);
+    }
+  };
+
   const fetchMenuItems = async () => {
     setMenuLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('menu_items')
-        .select('*')
-        .order('sort_order', { ascending: true });
-      if (!error && data) {
-        setMenuItems(data as MenuItem[]);
+      const res = await fetch('/api/menu', { credentials: 'include' });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data?.items)) {
+        setMenuItems(data.items as MenuItem[]);
       }
     } catch (err) {
       console.error('Error fetching menu items:', err);
@@ -415,16 +502,99 @@ export default function AdminDashboard() {
     }
   };
 
+  const syncPromoCache = (nextPromos: PromoCode[]) => {
+    setPromoCodes(nextPromos);
+    try {
+      localStorage.setItem('wingo_admin_promo_codes', JSON.stringify(nextPromos));
+    } catch {}
+  };
+
+  const handleSavePromo = async (promo: PromoCode, previousId?: string) => {
+    const res = await fetch('/api/promos', {
+      method: previousId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ ...promo, previousId }),
+    });
+    if (res.status === 401) {
+      handleUnauthorizedSession();
+      throw new Error('انتهت صلاحية الجلسة');
+    }
+    const data = await res.json();
+    if (!res.ok) {
+      const msg = data?.error || 'تعذر حفظ كود الخصم';
+      toast.error(msg);
+      throw new Error(msg);
+    }
+
+    const savedPromo = data?.promo || promo;
+    const filtered = promoCodes.filter((p) => p.id !== previousId && p.id !== savedPromo.id);
+    const nextList = [savedPromo, ...filtered];
+    syncPromoCache(nextList);
+    toast.success(previousId ? `تم تحديث كود الخصم ${savedPromo.code}` : `تم إنشاء كود الخصم ${savedPromo.code}`);
+  };
+
+  const handleTogglePromoActive = async (promo: PromoCode) => {
+    const nextPromo: PromoCode = { ...promo, isActive: !promo.isActive };
+    const res = await fetch('/api/promos', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(nextPromo),
+    });
+    if (res.status === 401) {
+      handleUnauthorizedSession();
+      return;
+    }
+    const data = await res.json();
+    if (!res.ok) {
+      toast.error('تعذر تحديث حالة الكود: ' + (data?.error || 'خطأ'));
+      return;
+    }
+    const nextList = promoCodes.map((p) => (p.id === promo.id ? nextPromo : p));
+    syncPromoCache(nextList);
+    toast.success(
+      nextPromo.isActive ? `تم تفعيل الكود ${promo.code}` : `تم إيقاف الكود ${promo.code}`
+    );
+  };
+
+  const handleDeletePromo = async (promo: PromoCode) => {
+    const res = await fetch(`/api/promos?id=${encodeURIComponent(promo.id)}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ id: promo.id }),
+    });
+    if (res.status === 401) {
+      handleUnauthorizedSession();
+      return;
+    }
+    const data = await res.json();
+    if (!res.ok) {
+      toast.error('تعذر حذف كود الخصم: ' + (data?.error || 'خطأ'));
+      return;
+    }
+    const nextList = promoCodes.filter((p) => p.id !== promo.id);
+    syncPromoCache(nextList);
+    toast.success(`تم حذف كود الخصم ${promo.code}`);
+  };
+
   const handleToggleItemAvailability = async (item: MenuItem) => {
     const updatedVal = !item.is_available;
     try {
-      const { error } = await supabase
-        .from('menu_items')
-        .update({ is_available: updatedVal })
-        .eq('id', item.id);
-
-      if (error) {
-        toast.error('تعذر تعديل التوفر: ' + error.message);
+      const res = await fetch('/api/menu', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ id: item.id, is_available: updatedVal }),
+      });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error('تعذر تعديل التوفر: ' + (data?.error || 'خطأ'));
       } else {
         setMenuItems((prev) =>
           prev.map((i) => (i.id === item.id ? { ...i, is_available: updatedVal } : i))
@@ -440,21 +610,28 @@ export default function AdminDashboard() {
   };
 
   const handleSaveItem = async (itemData: Partial<MenuItem>, isNew: boolean) => {
+    const res = await fetch('/api/menu', {
+      method: isNew ? 'POST' : 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(itemData),
+    });
+    if (res.status === 401) {
+      handleUnauthorizedSession();
+      throw new Error('انتهت صلاحية الجلسة');
+    }
+    const data = await res.json();
+    if (!res.ok) {
+      const msg = data?.error || 'تعذر حفظ بيانات الصنف';
+      toast.error(msg);
+      throw new Error(msg);
+    }
+
     if (isNew) {
-      const { error } = await supabase.from('menu_items').insert([itemData]);
-      if (error) {
-        toast.error('تعذر إضافة الصنف: ' + error.message);
-        throw error;
-      }
       toast.success('تمت إضافة الصنف بنجاح');
       await fetchMenuItems();
     } else {
       const { id, ...updates } = itemData;
-      const { error } = await supabase.from('menu_items').update(updates).eq('id', id);
-      if (error) {
-        toast.error('تعذر تحديث بيانات الصنف: ' + error.message);
-        throw error;
-      }
       toast.success('تم تحديث الصنف بنجاح');
       setMenuItems((prev) =>
         prev.map((i) => (i.id === id ? ({ ...i, ...updates } as MenuItem) : i))
@@ -464,9 +641,19 @@ export default function AdminDashboard() {
 
   const handleDeleteItem = async (itemId: string | number) => {
     try {
-      const { error } = await supabase.from('menu_items').delete().eq('id', itemId);
-      if (error) {
-        toast.error('تعذر حذف الصنف: ' + error.message);
+      const res = await fetch(`/api/menu?id=${encodeURIComponent(String(itemId))}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ id: itemId }),
+      });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error('تعذر حذف الصنف: ' + (data?.error || 'خطأ'));
       } else {
         toast.success('تم حذف الصنف');
         setMenuItems((prev) => prev.filter((i) => i.id !== itemId));
@@ -508,9 +695,19 @@ export default function AdminDashboard() {
         { id: 'box_party', category: 'ready_box', name_ar: 'بارتي بوكس (PARTY BOX)', price: 2750, image_url: '/images/wings-algeria-20.png', is_available: true, sort_order: 43 },
       ];
 
-      const { error } = await supabase.from('menu_items').upsert(defaultItems, { onConflict: 'id' });
-      if (error) {
-        toast.error('تعذر استيراد القائمة: ' + error.message);
+      const res = await fetch('/api/menu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ seedItems: defaultItems }),
+      });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error('تعذر استيراد القائمة: ' + (data?.error || 'خطأ'));
       } else {
         toast.success('تم استيراد القائمة الافتراضية بنجاح');
         await fetchMenuItems();
@@ -522,17 +719,14 @@ export default function AdminDashboard() {
     }
   };
 
-  // Settings Actions
+  // Settings Actions (Protected via JWT Cookie API)
   const fetchSettings = async () => {
     setSettingsLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('store_settings')
-        .select('*')
-        .eq('id', 1)
-        .maybeSingle();
-      if (!error && data) {
-        setSettings(data);
+      const res = await fetch('/api/settings', { credentials: 'include' });
+      const data = await res.json();
+      if (res.ok && data?.settings) {
+        setSettings(data.settings);
       }
     } catch (err) {
       console.error('Error fetching settings:', err);
@@ -550,13 +744,17 @@ export default function AdminDashboard() {
     setSettings((s) => ({ ...s, is_open: nextStatus }));
 
     try {
-      const { data, error } = await supabase
-        .from('store_settings')
-        .update({ is_open: nextStatus })
-        .eq('id', 1)
-        .select();
-
-      if (error || !data || data.length === 0) {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ is_open: nextStatus }),
+      });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+        return;
+      }
+      if (!res.ok) {
         setSettings((s) => ({ ...s, is_open: prevStatus }));
         toast.error('فشل حفظ حالة المطعم: تحقق من صلاحيات الحساب');
       } else {
@@ -576,24 +774,24 @@ export default function AdminDashboard() {
   const handleSaveSettings = async (updated: StoreSettingsData) => {
     setSettingsSavedMsg('');
     try {
-      const { error } = await supabase
-        .from('store_settings')
-        .upsert({
-          id: 1,
-          is_open: updated.is_open !== false,
-          delivery_fee: Number(updated.delivery_fee) || 200,
-          min_order_amount: Number(updated.min_order_amount) || 0,
-          telegram_bot_token: updated.telegram_bot_token || '',
-          telegram_chat_id: updated.telegram_chat_id || '',
-        });
-
-      if (!error) {
-        setSettings(updated);
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(updated),
+      });
+      if (res.status === 401) {
+        handleUnauthorizedSession();
+        return;
+      }
+      const data = await res.json();
+      if (res.ok) {
+        setSettings(data?.settings || updated);
         setSettingsSavedMsg('تم حفظ الإعدادات بنجاح');
         toast.success('تم حفظ إعدادات المتجر بنجاح');
         setTimeout(() => setSettingsSavedMsg(''), 3000);
       } else {
-        toast.error('خطأ في حفظ الإعدادات: ' + error.message);
+        toast.error('خطأ في حفظ الإعدادات: ' + (data?.error || 'خطأ'));
       }
     } catch (err: any) {
       toast.error('خطأ في حفظ الإعدادات: ' + err.message);
@@ -697,34 +895,22 @@ export default function AdminDashboard() {
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-[#121721] mb-1.5 flex items-center gap-1.5">
-                <Mail strokeWidth={1.75} className="w-3.5 h-3.5 text-[#4B5563]" />
-                <span>البريد الإلكتروني</span>
-              </label>
-              <input
-                type="email"
-                required
-                dir="ltr"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@wingo.dz"
-                className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#F8F7F4] border border-[#D6D3CD] text-[#121721] text-sm placeholder:text-[#4B5563]/60 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C] transition-colors"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#121721] mb-1.5 flex items-center gap-1.5">
                 <Lock strokeWidth={1.75} className="w-3.5 h-3.5 text-[#4B5563]" />
-                <span>كلمة المرور</span>
+                <span>كلمة مرور الإدارة</span>
               </label>
               <input
                 type="password"
                 required
+                autoFocus
                 dir="ltr"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#F8F7F4] border border-[#D6D3CD] text-[#121721] text-sm placeholder:text-[#4B5563]/60 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C] transition-colors"
               />
+              <p className="text-[11px] text-[#4B5563] mt-1.5">
+                محمي بجلسة خادم مشفرة (HttpOnly JWT).
+              </p>
             </div>
 
             <button
@@ -762,6 +948,8 @@ export default function AdminDashboard() {
     );
   }
 
+  const activePromosCount = promoCodes.filter((p) => p.isActive !== false).length;
+
   const navItems: {
     id: DashboardTab;
     label: string;
@@ -784,6 +972,13 @@ export default function AdminDashboard() {
       mobileLabel: 'القائمة',
       icon: Package,
       badge: menuItems.length > 0 ? menuItems.length : undefined,
+    },
+    {
+      id: 'promos',
+      label: 'أكواد الخصم',
+      mobileLabel: 'الخصومات',
+      icon: Tag,
+      badge: activePromosCount > 0 ? activePromosCount : undefined,
     },
     {
       id: 'analytics',
@@ -1189,6 +1384,17 @@ export default function AdminDashboard() {
                 onSaveItem={handleSaveItem}
                 onDeleteItem={handleDeleteItem}
                 onSeedMenu={handleSeedMenu}
+              />
+            )}
+
+            {activeTab === 'promos' && (
+              <PromoCodesManager
+                promoCodes={promoCodes}
+                orders={effectiveOrders}
+                loading={menuLoading}
+                onSavePromo={handleSavePromo}
+                onTogglePromoActive={handleTogglePromoActive}
+                onDeletePromo={handleDeletePromo}
               />
             )}
 

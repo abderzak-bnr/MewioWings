@@ -3,13 +3,25 @@ import ReactDOM from 'react-dom/client';
 import { supabase } from './lib/supabase';
 import LivePriceFlow from './components/LivePriceFlow';
 import CartTotalFlow from './components/CartTotalFlow';
+import {
+  calculateMealPrice,
+  calculateOrderTotals,
+  formatPriceDZD,
+  parsePromoFromMenuItem,
+} from './lib/pricing';
 import './index.css';
 
 // Lazy-load AdminDashboard so customer storefront never downloads admin code
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 
-// Expose supabase globally for customer storefront script
+// Expose supabase & shared pricing logic globally for customer storefront script
 window.supabase = supabase;
+window.WingoPricing = {
+  calculateMealPrice,
+  calculateOrderTotals,
+  formatPriceDZD,
+  parsePromoFromMenuItem,
+};
 
 const path = window.location.pathname;
 
@@ -60,6 +72,7 @@ if (path.startsWith('/admin')) {
   // Mount Live Price Flow into Add-to-Cart Button
   const ctaPriceEl = document.getElementById('ctaPriceText');
   if (ctaPriceEl) {
+    ctaPriceEl.dataset.reactFlow = '1';
     ReactDOM.createRoot(ctaPriceEl).render(
       <React.StrictMode>
         <LivePriceFlow />
@@ -70,6 +83,7 @@ if (path.startsWith('/admin')) {
   // Mount Cart Total Flow into Split Cart Button
   const splitPriceEl = document.getElementById('splitCartPriceText');
   if (splitPriceEl) {
+    splitPriceEl.dataset.reactFlow = '1';
     ReactDOM.createRoot(splitPriceEl).render(
       <React.StrictMode>
         <CartTotalFlow />

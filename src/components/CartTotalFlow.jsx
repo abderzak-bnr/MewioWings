@@ -22,11 +22,13 @@ export default function CartTotalFlow({ initialTotal = 0 }) {
 
   return (
     <span
+      dir="ltr"
       className="tabular-nums"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         direction: 'ltr',
+        unicodeBidi: 'isolate',
         fontVariantNumeric: 'tabular-nums',
         fontFeatureSettings: '"tnum"',
         fontFamily: 'var(--font-cairo), system-ui, sans-serif',
@@ -36,6 +38,7 @@ export default function CartTotalFlow({ initialTotal = 0 }) {
       }}
     >
       <NumberFlow
+        dir="ltr"
         value={total}
         locales="fr-FR"
         format={{ useGrouping: true, maximumFractionDigits: 0 }}
@@ -43,7 +46,8 @@ export default function CartTotalFlow({ initialTotal = 0 }) {
         style={{
           fontVariantNumeric: 'tabular-nums',
           fontFeatureSettings: '"tnum"',
-          direction: 'ltr'
+          direction: 'ltr',
+          unicodeBidi: 'isolate'
         }}
       />
     </span>

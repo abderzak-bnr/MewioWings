@@ -1,6 +1,8 @@
 // src/admin/receiptPrinterHelper.ts
 // POS Thermal Receipt Printer & Audio Utilities for WINGO!
 
+import { extractOrderPromoInfo, formatPriceDZD } from '../lib/pricing';
+
 /**
  * Normalizes and resolves Arabic names for meal items, sauces, and dips.
  */
@@ -68,15 +70,13 @@ export function generateReceiptHtml(order: any, menuList: any[] = []): string {
   const timeStr = orderDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
   const itemsList = Array.isArray(order.items) ? order.items : [];
-  const subtotal =
-    typeof order.subtotal === 'number'
-      ? order.subtotal
-      : itemsList.reduce(
-          (acc: number, it: any) => acc + (Number(it.unitPrice || it.price || 0) * Number(it.qty || 1)),
-          0
-        );
-  const deliveryFee = typeof order.delivery_fee === 'number' ? order.delivery_fee : 0;
-  const total = typeof order.total === 'number' ? order.total : subtotal + deliveryFee;
+  const {
+    promoCode,
+    discountAmount,
+    subtotal,
+    deliveryFee,
+    total,
+  } = extractOrderPromoInfo(order);
 
   const customerName = order.customer_name || 'زبون WINGO!';
   const customerPhone = order.customer_phone || '---';
@@ -160,9 +160,9 @@ export function generateReceiptHtml(order: any, menuList: any[] = []): string {
             ${detailsHtml}
           </td>
           <td style="padding: 5px 4px; vertical-align: top; text-align: center; font-weight: 900; font-size: 13px; white-space: nowrap;">×${qty}</td>
-          <td style="padding: 5px 2px; vertical-align: top; text-align: left; font-weight: 800; font-size: 12px; white-space: nowrap;">${lineTotal.toLocaleString(
-            'fr-DZ'
-          )} دج</td>
+          <td style="padding: 5px 2px; vertical-align: top; text-align: left; font-weight: 800; font-size: 12px; white-space: nowrap;" dir="ltr">${formatPriceDZD(
+            lineTotal
+          )}</td>
         </tr>
       `;
     })
@@ -375,17 +375,25 @@ export function generateReceiptHtml(order: any, menuList: any[] = []): string {
   <div class="totals-box">
     <div class="total-row">
       <span>المجموع الفرعي:</span>
-      <span style="font-weight: 700;">${subtotal.toLocaleString('fr-DZ')} دج</span>
+      <span dir="ltr" style="font-weight: 700; display: inline-block; unicode-bidi: isolate;">${formatPriceDZD(subtotal)}</span>
     </div>
+    ${
+      discountAmount > 0
+        ? `<div class="total-row" style="font-weight: 800;">
+            <span>الخصم${promoCode ? ` (${promoCode})` : ''}:</span>
+            <span dir="ltr" style="display: inline-block; unicode-bidi: isolate;">-${formatPriceDZD(discountAmount)}</span>
+          </div>`
+        : ''
+    }
     <div class="total-row">
       <span>رسوم التوصيل:</span>
-      <span style="font-weight: 700;">${
-        deliveryFee > 0 ? `${deliveryFee.toLocaleString('fr-DZ')} دج` : '0 دج (مجاني)'
+      <span dir="ltr" style="font-weight: 700; display: inline-block; unicode-bidi: isolate;">${
+        deliveryFee > 0 ? formatPriceDZD(deliveryFee) : '0 دج (مجاني)'
       }</span>
     </div>
     <div class="grand-total-row">
       <span>المجموع الإجمالي:</span>
-      <span>${total.toLocaleString('fr-DZ')} دج</span>
+      <span dir="ltr" style="display: inline-block; unicode-bidi: isolate;">${formatPriceDZD(total)}</span>
     </div>
   </div>
 

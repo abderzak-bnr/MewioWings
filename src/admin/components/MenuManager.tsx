@@ -87,20 +87,25 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
     };
   }, [isModalOpen, deleteConfirmId, lenis]);
 
+  const visibleMenuItems = useMemo(
+    () => menuItems.filter((it) => it.category !== 'promo_code'),
+    [menuItems]
+  );
+
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: menuItems.length };
+    const counts: Record<string, number> = { all: visibleMenuItems.length };
     MENU_CATEGORIES.forEach((cat) => {
       if (cat.key === 'all') return;
-      const count = menuItems.filter(
+      const count = visibleMenuItems.filter(
         (it) => it.category === cat.key || (cat.legacyKeys && cat.legacyKeys.includes(it.category))
       ).length;
       counts[cat.key] = count;
     });
     return counts;
-  }, [menuItems]);
+  }, [visibleMenuItems]);
 
   const filteredItems = useMemo(() => {
-    return menuItems.filter((item) => {
+    return visibleMenuItems.filter((item) => {
       if (selectedCategory !== 'all') {
         const catConfig = MENU_CATEGORIES.find((c) => c.key === selectedCategory);
         const matchesCategory =

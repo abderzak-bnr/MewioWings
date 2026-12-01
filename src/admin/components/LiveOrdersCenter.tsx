@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { gsap, useGSAP, Flip } from '../../lib/gsap';
 import { resolveAdminItemName } from '../receiptPrinterHelper';
+import { extractOrderPromoInfo, formatPriceDZD } from '../../lib/pricing';
 
 export interface LiveOrdersCenterProps {
   orders: any[];
@@ -562,6 +563,7 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
             const relativeTime = getRelativeTimeArabic(order.created_at);
             const cleanPhone = (order.customer_phone || '').replace(/[\s\-\.\(\)]/g, '');
             const orderType = getOrderTypeInfo(order);
+            const { promoCode, discountAmount, total: resolvedOrderTotal } = extractOrderPromoInfo(order);
 
             const isNewOrder = order.status === 'new';
             const isPreparing = order.status === 'preparing';
@@ -749,8 +751,8 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                               </span>
                               <span>{it.title || it.boxCode || it.name || 'وجبة أجنحة'}</span>
                             </div>
-                            <span className="tabular-nums text-xs font-bold text-[#4B5563] shrink-0">
-                              {lineTotal.toLocaleString('fr-DZ')} دج
+                            <span dir="ltr" className="tabular-nums text-xs font-bold text-[#4B5563] shrink-0">
+                              {formatPriceDZD(lineTotal)}
                             </span>
                           </div>
 
@@ -780,10 +782,18 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
 
                 {/* 4. Card Footer: Total + 1-Tap Action Row */}
                 <div className="px-4 py-3 bg-[#F8F7F4] border-t border-[#E5E7EB] rounded-b-xl space-y-2.5">
+                  {discountAmount > 0 && (
+                    <div className="flex items-center justify-between text-xs font-bold text-[#15803D] bg-[#DCFCE7] border border-[#86EFAC] rounded-lg px-2.5 py-1">
+                      <span>خصم{promoCode ? ` (${promoCode})` : ''}</span>
+                      <span dir="ltr" className="tabular-nums">
+                        -{formatPriceDZD(discountAmount)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-[#4B5563]">الإجمالي المطلوب</span>
-                    <span className="tabular-nums text-base font-extrabold text-[#121721]">
-                      {Number(order.total || 0).toLocaleString('fr-DZ')} دج
+                    <span dir="ltr" className="tabular-nums text-base font-extrabold text-[#121721]">
+                      {formatPriceDZD(resolvedOrderTotal)}
                     </span>
                   </div>
 

@@ -72,7 +72,7 @@
     textarea:-webkit-autofill,
     textarea:-webkit-autofill:hover,
     textarea:-webkit-autofill:focus {
-      -webkit-box-shadow: 0 0 0 1000px #1C1C23 inset !important;
+      -webkit-box-shadow: 0 0 0 1000px #1C1917 inset !important;
       -webkit-text-fill-color: #FFFFFF !important;
       caret-color: #FFFFFF !important;
       transition: background-color 5000s ease-in-out 0s;
@@ -103,13 +103,30 @@
     .badge-price,
     .cart-item-price,
     #ctaPriceText,
+    #splitCartPriceText,
     .cart-qty-value,
     .side-qty-badge,
     .dip-qty-badge,
     .cart-badge,
-    .order-id-pill {
+    .order-id-pill,
+    .tracking-total-val,
+    .receipt-grand-amount,
+    .price-ltr {
       font-variant-numeric: tabular-nums;
       font-feature-settings: "tnum";
+    }
+    .box-price,
+    .item-price,
+    .badge-price,
+    .cart-item-price,
+    #ctaPriceText,
+    #splitCartPriceText,
+    .tracking-total-val,
+    .receipt-grand-amount,
+    .price-ltr {
+      direction: ltr !important;
+      unicode-bidi: isolate !important;
+      display: inline-block;
     }
 
     body {
@@ -969,7 +986,7 @@
       display: flex;
       gap: 12px;
       overflow-x: auto;
-      padding: 2px 2px 4px;
+      padding: 12px 6px 16px;
       scroll-snap-type: x mandatory;
       -webkit-overflow-scrolling: touch;
       scroll-behavior: smooth;
@@ -983,9 +1000,11 @@
       align-items: center;
       cursor: pointer;
       flex-shrink: 0;
-      width: 82px;
+      width: 84px;
+      padding-bottom: 4px;
       text-align: center;
       scroll-snap-align: start;
+      overflow: visible;
       transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform;
       -webkit-tap-highlight-color: transparent !important;
@@ -999,10 +1018,18 @@
       transition-duration: 100ms;
     }
 
-    .item-circle,
-    .dip-thumb {
+    .item-thumb-wrap {
+      position: relative;
       width: 66px;
       height: 66px;
+      overflow: visible;
+      flex-shrink: 0;
+    }
+
+    .item-circle,
+    .dip-thumb {
+      width: 100%;
+      height: 100%;
       border-radius: 50%;
       background: radial-gradient(circle at 50% 45%, #1E1E28 0%, #121218 72%, #0B0B0F 100%);
       border: 2px solid #2B2B36;
@@ -1012,7 +1039,7 @@
       justify-content: center;
       box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7), 0 4px 10px rgba(61, 20, 8, 0.35);
       transition: border-color 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
-      overflow: visible;
+      overflow: hidden;
       will-change: transform, border-color, box-shadow;
       -webkit-tap-highlight-color: transparent !important;
     }
@@ -1036,25 +1063,28 @@
 
     .item-badge-check {
       position: absolute;
-      top: -2px;
-      right: -2px;
-      min-width: 20px;
-      height: 20px;
-      padding: 0 4px;
+      top: -6px;
+      right: -6px;
+      min-width: 24px;
+      height: 22px;
+      padding: 2px 8px;
       border-radius: 9999px;
-      background: #3D1408;
-      color: #FFF8F0;
-      border: 1.5px solid #5C200E;
-      font-size: 11px;
-      font-weight: 900;
+      background: #FF6B00;
+      color: #FFFFFF;
+      border: 2px solid #181512;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.2;
       display: flex;
       opacity: 0;
       transform: scale(0.6);
       pointer-events: none;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-      z-index: 5;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+      z-index: 20;
+      direction: ltr;
+      unicode-bidi: isolate;
       transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1), transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .item-card.selected .item-badge-check {
@@ -1065,13 +1095,14 @@
 
     .item-btn-minus {
       position: absolute;
-      top: -2px;
-      left: -2px;
-      width: 20px;
-      height: 20px;
+      top: -6px;
+      left: -6px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       background: #FFF8F0;
       color: #3D1408;
+      border: 1.5px solid #181512;
       font-size: 13px;
       font-weight: 900;
       display: none;
@@ -1079,7 +1110,7 @@
       justify-content: center;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
       cursor: pointer;
-      z-index: 5;
+      z-index: 20;
       transition: transform 0.15s ease;
     }
     .item-btn-minus:active {
@@ -1765,16 +1796,19 @@
       width: 28px;
       height: 28px;
       border-radius: 8px;
-      background: rgba(249, 115, 22, 0.16);
-      border: 1px solid rgba(249, 115, 22, 0.3);
+      background: rgba(255, 107, 0, 0.16);
+      border: 1px solid rgba(255, 107, 0, 0.38);
+      color: #FF6B00;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
     .form-title-icon-wrap svg {
-      stroke: #F97316;
-      filter: drop-shadow(0 1px 3px rgba(249, 115, 22, 0.4));
+      color: #FF6B00;
+      stroke: #FF6B00;
+      display: block;
+      filter: drop-shadow(0 1px 3px rgba(255, 107, 0, 0.35));
     }
     .form-group {
       margin-bottom: 13px;
@@ -1803,7 +1837,7 @@
 
     .form-input, .form-textarea {
       width: 100%;
-      background: #1C1C23;
+      background: #1C1917;
       border: 1.5px solid #2E2E3A;
       border-radius: 12px;
       padding: 12px 14px;
@@ -1827,7 +1861,7 @@
     }
     .form-input:focus, .form-textarea:focus {
       border-color: #FF7A00;
-      background: #1C1C23;
+      background: #1C1917;
       box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.25), inset 0 2px 4px rgba(0, 0, 0, 0.2);
     }
     .form-input.input-error, .form-textarea.input-error {
@@ -2593,14 +2627,18 @@
         font-size: 11px;
       }
       .item-card {
-        width: 76px;
+        width: 78px;
       }
-      .item-circle {
+      .item-thumb-wrap {
         width: 60px;
         height: 60px;
       }
+      .item-circle {
+        width: 100%;
+        height: 100%;
+      }
       .item-name {
-        font-size: 10px;
+        font-size: 11px;
       }
     }
 
@@ -3677,16 +3715,17 @@
           <div class="brand-subtitle">المدية، الجزائر</div>
           <div class="header-status-pill" id="headerStatusPill" aria-live="polite">
             <span class="header-status-dot" aria-hidden="true"></span>
-            <span id="headerStatusText">مفتوح الآن • 25–35 د</span>
+            <span id="headerStatusText">مفتوح الآن</span>
           </div>
         </div>
 
         <div class="header-actions">
-          <button type="button" class="icon-btn" id="btnResetMenu" onclick="handleResetMenu()" title="إعادة تعيين الوجبة" aria-label="إعادة تعيين الوجبة">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button type="button" class="icon-btn" id="btnResetMenu" onclick="handleResetMenu()" title="تدوير 360° / إعادة تعيين" aria-label="تدوير 360° وإعادة تعيين الوجبة" style="width: auto; min-width: 44px; padding: 0 11px; gap: 5px; border-radius: 9999px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="1 4 1 10 7 10"></polyline>
               <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
             </svg>
+            <span dir="ltr" style="font-size: 11px; font-weight: 900; letter-spacing: 0.2px; color: #FFF8F0;">360°</span>
           </button>
 
           <button type="button" class="icon-btn" id="headerCartBtn" onclick="openOrderDrawer()" title="السلة وطلباتي" aria-label="السلة وطلباتي">
@@ -4104,8 +4143,8 @@
           <!-- Customer Details Form (Always Visible when cart has items) -->
           <div class="customer-form-section">
             <div class="form-title-row">
-              <span class="form-title-icon-wrap">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <span class="form-title-icon-wrap" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF6B00" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="color: #FF6B00;" aria-hidden="true">
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                   <circle cx="12" cy="10" r="3"></circle>
                 </svg>
@@ -4227,7 +4266,7 @@
           <div class="printer-dots">
             <span></span><span></span><span></span>
           </div>
-          <div class="printer-brand-label">WINGO! POS-400</div>
+          <div class="printer-brand-label">WINGO! — متابعة الطلب</div>
           <div class="printer-status-led" id="printerStatusLed"></div>
         </div>
 
@@ -4237,9 +4276,9 @@
             <span id="printerStatusIcon" class="printer-icon-wrap">
               <!-- Injected dynamically: spinner, pulse, or check -->
             </span>
-            <span id="printerStatusText" class="printer-status-msg">جاري إرسال طلبك...</span>
+            <span id="printerStatusText" class="printer-status-msg">جاري إرسال طلبك إلى المطبخ...</span>
           </div>
-          <span id="printerModeBadge" class="printer-mode-pill">BUSY</span>
+          <span id="printerModeBadge" class="printer-mode-pill">قيد الإرسال</span>
         </div>
 
         <!-- Paper Feed Exit Slot -->
@@ -4375,14 +4414,32 @@
     }
 
     /**
-     * UNIFIED RTL DZD CURRENCY FORMATTER
-     * Outputs space-grouped digits + "دج" (e.g. "3 150 دج")
+     * UNIFIED RTL DZD CURRENCY FORMATTER & FALLBACK PRICING HELPERS
+     * Uses window.WingoPricing when mounted so configurator, cart, API & receipt always match.
      */
     window.formatPriceDZD = function(amount) {
+      if (window.WingoPricing && typeof window.WingoPricing.formatPriceDZD === "function") {
+        return window.WingoPricing.formatPriceDZD(amount);
+      }
       const num = Math.round(Number(amount) || 0);
       const formatted = num.toLocaleString("fr-FR").replace(/[\u00A0\u202F]/g, " ");
       return `${formatted} دج`;
     };
+
+    function calculateMealPriceUnified(baseMealPrice, extraSaucesPrice, addonsPrice) {
+      if (window.WingoPricing && typeof window.WingoPricing.calculateMealPrice === "function") {
+        return window.WingoPricing.calculateMealPrice({ baseMealPrice, extraSaucesPrice, addonsPrice });
+      }
+      return Math.round((Number(baseMealPrice) || 0) + (Number(extraSaucesPrice) || 0) + (Number(addonsPrice) || 0));
+    }
+
+    function calculateOrderTotalsUnified(items, deliveryFee, verifiedDiscountAmount = 0, appliedCode = "") {
+      const subtotal = (items || []).reduce((acc, it) => acc + ((Number(it.unitPrice) || 0) * (Number(it.qty) || 1)), 0);
+      const safeFee = subtotal > 0 ? Math.max(0, Math.round(Number(deliveryFee) || 0)) : 0;
+      const discountAmount = subtotal > 0 ? Math.min(subtotal, Math.max(0, Math.round(Number(verifiedDiscountAmount) || 0))) : 0;
+      const finalTotal = subtotal > 0 ? Math.max(0, subtotal - discountAmount) + safeFee : 0;
+      return { subtotal, discountAmount, appliedCode: discountAmount > 0 ? appliedCode : "", deliveryFee: safeFee, finalTotal };
+    }
 
     /**
      * CENTRALIZED MENU CONFIG
@@ -4598,7 +4655,10 @@
       activeTab: "sauce", // "sauce" | "dips" | "sides"
       drawerTab: "cart", // "cart" | "orders"
       cartItems: [], // Multi-Item Shopping Cart
-      appliedCoupon: "", // e.g. "WINGO10"
+      appliedCoupon: "", // Server-verified coupon code only
+      appliedPromoDiscount: 0, // Returned exclusively by POST /api/promos/validate
+      appliedPromoLabel: "",
+      isApplyingPromo: false,
       promoFeedback: null, // { type: "success" | "error", text: string } | null
       activeModalBox: null,
       modalSelectedSauceId: "crispy",
@@ -4656,7 +4716,13 @@
         if (cachedItems) {
           const items = JSON.parse(cachedItems);
           if (Array.isArray(items) && items.length > 0) {
-            applyMenuItemsToConfig(items);
+            const foodOnly = items.filter(it => it && it.category !== "promo_code");
+            if (foodOnly.length !== items.length) {
+              localStorage.setItem("mewio_cached_menu_items", JSON.stringify(foodOnly));
+            }
+            if (foodOnly.length > 0) {
+              applyMenuItemsToConfig(foodOnly);
+            }
           }
         }
       } catch (e) {
@@ -4666,22 +4732,13 @@
 
     async function fetchPublicStoreSettings() {
       if (!window.supabase) return null;
-      // Try selecting estimated_time if column exists; fall back cleanly if schema doesn't have it yet
       const res = await window.supabase
-        .from("store_settings")
-        .select("id, is_open, delivery_fee, estimated_time")
-        .eq("id", 1)
-        .maybeSingle();
-
-      if (!res.error) return res.data;
-
-      const fallbackRes = await window.supabase
         .from("store_settings")
         .select("id, is_open, delivery_fee")
         .eq("id", 1)
         .maybeSingle();
 
-      return fallbackRes.error ? null : fallbackRes.data;
+      return res.error ? null : res.data;
     }
 
     /**
@@ -4702,15 +4759,17 @@
           applyStoreOpenStatus(settings.is_open !== false);
         }
 
-        // 2. Fetch menu_items from Supabase
+        // 2. Fetch ONLY public food menu_items from Supabase (NEVER fetch promo_code rows)
         const { data: items, error: mErr } = await window.supabase
           .from("menu_items")
           .select("*")
+          .neq("category", "promo_code")
           .order("sort_order", { ascending: true });
 
         if (!mErr && items && items.length > 0) {
-          localStorage.setItem("mewio_cached_menu_items", JSON.stringify(items));
-          applyMenuItemsToConfig(items);
+          const foodOnly = items.filter(it => it && it.category !== "promo_code");
+          localStorage.setItem("mewio_cached_menu_items", JSON.stringify(foodOnly));
+          applyMenuItemsToConfig(foodOnly);
           renderAll();
         }
 
@@ -4727,10 +4786,12 @@
                   const { data: latestItems, error: rErr } = await window.supabase
                     .from("menu_items")
                     .select("*")
+                    .neq("category", "promo_code")
                     .order("sort_order", { ascending: true });
                   if (!rErr && latestItems && latestItems.length > 0) {
-                    localStorage.setItem("mewio_cached_menu_items", JSON.stringify(latestItems));
-                    applyMenuItemsToConfig(latestItems);
+                    const foodOnly = latestItems.filter(it => it && it.category !== "promo_code");
+                    localStorage.setItem("mewio_cached_menu_items", JSON.stringify(foodOnly));
+                    applyMenuItemsToConfig(foodOnly);
                     renderAll();
                   }
                 } catch (e) {
@@ -4770,14 +4831,10 @@
       if (!pill || !textEl) return;
 
       const isOpen = state.isStoreOpen !== false;
-      const rawEta = (state.storeSettings && state.storeSettings.estimated_time)
-        ? String(state.storeSettings.estimated_time).trim()
-        : "25–35 دقيقة";
-      const compactEta = rawEta.replace(/دقيقة/g, "د").trim();
 
       if (isOpen) {
         pill.classList.remove("is-closed");
-        textEl.innerText = `مفتوح الآن • ${compactEta}`;
+        textEl.innerText = "مفتوح الآن";
       } else {
         pill.classList.add("is-closed");
         textEl.innerText = "مغلق حالياً";
@@ -5146,7 +5203,7 @@
       }
 
       const splitPrice = document.getElementById("splitCartPriceText");
-      if (splitPrice && !splitPrice.querySelector("number-flow")) {
+      if (splitPrice && splitPrice.dataset.reactFlow !== "1" && !splitPrice.querySelector("number-flow, number-flow-react")) {
         splitPrice.innerText = window.formatPriceDZD(subtotal);
       }
 
@@ -5800,7 +5857,9 @@
 
       const sauce = state.selectedSauceId ? MENU_CONFIG.coatingSauces.find(s => s.id === state.selectedSauceId && s.is_available !== false) : null;
       if (sauce) {
-        badgeText.innerText = sauce.subtitle ? `${sauce.name} (${sauce.subtitle})` : sauce.name;
+        badgeText.innerText = (sauce.subtitle && !sauce.name.includes(sauce.subtitle))
+          ? `${sauce.name} (${sauce.subtitle})`
+          : sauce.name;
         badgeDot.style.backgroundColor = sauce.color;
         badgeDot.style.display = "inline-block";
       } else {
@@ -6142,17 +6201,19 @@
         }
 
         card.innerHTML = `
-          <div class="item-circle dip-thumb">
+          <div class="item-thumb-wrap">
             <span class="item-badge-check">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
             </span>
-            <img src="${escapeHtml(previewImgSrc)}" alt="${escapeHtml(sauce.name)}"
-                 width="46" height="46"
-                 decoding="async"
-                 onerror="handleThumbImgError(this, '${escapeHtml(defaultWingFallback)}', '${escapeHtml(origImgSrc)}')"
-                 style="width: 46px; height: 46px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));" />
+            <div class="item-circle dip-thumb">
+              <img src="${escapeHtml(previewImgSrc)}" alt="${escapeHtml(sauce.name)}"
+                   width="46" height="46"
+                   decoding="async"
+                   onerror="handleThumbImgError(this, '${escapeHtml(defaultWingFallback)}', '${escapeHtml(origImgSrc)}')"
+                   style="width: 46px; height: 46px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));" />
+            </div>
           </div>
           <div class="item-name">${escapeHtml(sauce.name)}</div>
           <div class="item-price free">${!isAvail ? '<span style="color:#FCA5A5;font-size:11px;">غير متوفر</span>' : (sauce.subtitle ? escapeHtml(sauce.subtitle) : (sauce.isSignature ? `<span style="display:inline-flex;align-items:center;gap:3px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>مميز</span>` : "مشمول"))}</div>
@@ -6237,22 +6298,24 @@
         }
 
         card.innerHTML = `
-          <div class="item-circle dip-thumb img-skeleton-wrap is-loading">
+          <div class="item-thumb-wrap">
             <span class="item-badge-check">${qty > 1 ? `×${qty}` : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>'}</span>
             <button type="button" class="item-btn-minus" aria-label="إنقاص ${escapeHtml(dip.name)}" onclick="handleDecrementDip(event, '${escapeHtml(dip.id)}')">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             </button>
-            <img src="${escapeHtml(imgPath)}" alt="${escapeHtml(dip.name)}"
-                 class="skeleton-img"
-                 width="46" height="46"
-                 loading="lazy"
-                 decoding="async"
-                 onload="handleThumbImgLoad(this)"
-                 onerror="handleThumbImgError(this, '${escapeHtml(defaultDipFallback)}', '${escapeHtml(origImgPath)}')"
-                 style="width: 46px; height: 46px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));" />
+            <div class="item-circle dip-thumb img-skeleton-wrap is-loading">
+              <img src="${escapeHtml(imgPath)}" alt="${escapeHtml(dip.name)}"
+                   class="skeleton-img"
+                   width="46" height="46"
+                   loading="lazy"
+                   decoding="async"
+                   onload="handleThumbImgLoad(this)"
+                   onerror="handleThumbImgError(this, '${escapeHtml(defaultDipFallback)}', '${escapeHtml(origImgPath)}')"
+                   style="width: 46px; height: 46px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));" />
+            </div>
           </div>
           <div class="item-name">${escapeHtml(dip.name)}</div>
-          <div class="item-price tabular-nums ${isFree && isAvail ? 'free' : ''}">${priceLabel}</div>
+          <div class="item-price price-ltr tabular-nums ${isFree && isAvail ? 'free' : ''}">${priceLabel}</div>
         `;
 
         if (!isAvail) {
@@ -6334,22 +6397,24 @@
         }
 
         card.innerHTML = `
-          <div class="item-circle dip-thumb img-skeleton-wrap is-loading">
+          <div class="item-thumb-wrap">
             <span class="item-badge-check">${qty > 1 ? `×${qty}` : '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>'}</span>
             <button type="button" class="item-btn-minus" aria-label="إنقاص ${escapeHtml(side.name)}" onclick="handleDecrementSide(event, '${escapeHtml(side.id)}')">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             </button>
-            <img src="${escapeHtml(imgPath)}" alt="${escapeHtml(side.name)}"
-                 class="skeleton-img"
-                 width="46" height="46"
-                 loading="lazy"
-                 decoding="async"
-                 onload="handleThumbImgLoad(this)"
-                 onerror="handleThumbImgError(this, '${escapeHtml(defaultSideFallback)}', '${escapeHtml(origImgPath)}')"
-                 style="width: 46px; height: 46px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));" />
+            <div class="item-circle dip-thumb img-skeleton-wrap is-loading">
+              <img src="${escapeHtml(imgPath)}" alt="${escapeHtml(side.name)}"
+                   class="skeleton-img"
+                   width="46" height="46"
+                   loading="lazy"
+                   decoding="async"
+                   onload="handleThumbImgLoad(this)"
+                   onerror="handleThumbImgError(this, '${escapeHtml(defaultSideFallback)}', '${escapeHtml(origImgPath)}')"
+                   style="width: 46px; height: 46px; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));" />
+            </div>
           </div>
           <div class="item-name">${escapeHtml(side.name)}</div>
-          <div class="item-price tabular-nums">${!isAvail ? '<span style="color:#FCA5A5;font-size:11px;">غير متوفر</span>' : `+${window.formatPriceDZD(side.price)}`}</div>
+          <div class="item-price price-ltr tabular-nums">${!isAvail ? '<span style="color:#FCA5A5;font-size:11px;">غير متوفر</span>' : `+${window.formatPriceDZD(side.price)}`}</div>
         `;
 
         if (!isAvail) {
@@ -6691,15 +6756,14 @@
     }
 
     /**
-     * LIVE PRICE CALCULATION (INCLUDING 200 DZD DELIVERY)
+     * UNIFIED SINGLE-SOURCE-OF-TRUTH PRICING PIPELINE
      */
     function calculateBuildMealTotal() {
       const wingsObj = state.wingsCount ? MENU_CONFIG.wingCounts.find(w => w.count === state.wingsCount && w.is_available !== false) : null;
       if (!wingsObj) return 0;
 
-      let total = wingsObj.price;
       const dipsBreakdown = calculateDipsBreakdown(state.selectedDips, wingsObj.freeDips);
-      total += dipsBreakdown.extraDipsCost;
+      let addonsPrice = 0;
 
       Object.entries(state.selectedSides).forEach(([id, qty]) => {
         if (qty > 0) {
@@ -6708,33 +6772,34 @@
             (s.id === cleanId || s.dbId === cleanId || String(s.id) === cleanId || String(s.dbId) === cleanId) &&
             s.is_available !== false
           );
-          if (sideObj) total += sideObj.price * qty;
+          if (sideObj) addonsPrice += sideObj.price * qty;
         }
       });
 
-      return total;
+      return calculateMealPriceUnified(wingsObj.price, dipsBreakdown.extraDipsCost, addonsPrice);
     }
 
     function calculateCartSubtotal() {
-      return state.cartItems.reduce((acc, item) => acc + (item.unitPrice * (item.qty || 1)), 0);
+      return calculateOrderTotalsUnified(state.cartItems, 0, 0, "").subtotal;
     }
 
     function calculatePromoDiscount(subtotal) {
-      if (state.appliedCoupon === "WINGO10" && subtotal > 0) {
-        return Math.round(subtotal * 0.10);
-      }
-      return 0;
+      if (!state.appliedCoupon || subtotal <= 0) return 0;
+      return Math.min(subtotal, Math.max(0, Math.round(Number(state.appliedPromoDiscount) || 0)));
     }
 
     function getActiveDeliveryFee() {
       return typeof MENU_CONFIG.rules.deliveryFee === "number" ? MENU_CONFIG.rules.deliveryFee : 100;
     }
 
-    function calculateGrandTotal() {
+    function getOrderTotals() {
       const subtotal = calculateCartSubtotal();
-      if (subtotal <= 0) return 0;
-      const discount = calculatePromoDiscount(subtotal);
-      return Math.max(0, subtotal - discount) + getActiveDeliveryFee();
+      const verifiedDiscount = calculatePromoDiscount(subtotal);
+      return calculateOrderTotalsUnified(state.cartItems, getActiveDeliveryFee(), verifiedDiscount, state.appliedCoupon || "");
+    }
+
+    function calculateGrandTotal() {
+      return getOrderTotals().finalTotal;
     }
 
     /**
@@ -6840,8 +6905,8 @@
         detail: { price: currentMealPrice, status: liveStatus }
       }));
 
-      // Fallback text if React is not yet mounted into ctaPriceText
-      if (ctaPriceEl && !ctaPriceEl.querySelector('number-flow')) {
+      // Fallback text ONLY if React NumberFlow is not mounted into ctaPriceText
+      if (ctaPriceEl && ctaPriceEl.dataset.reactFlow !== "1" && !ctaPriceEl.querySelector("number-flow, number-flow-react")) {
         if (liveStatus === "closed") {
           ctaPriceEl.innerText = "المطعم مغلق";
           currentDisplayedPrice = null;
@@ -7060,27 +7125,85 @@
       showToast("تمت استعادة طلبك السابق إلى السلة", "success");
     }
 
-    function applyPromoCode() {
+    async function validatePromoViaApi(code, subtotal, phone) {
+      const res = await fetch("/api/promos/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal, phone })
+      });
+      return res.json();
+    }
+
+    async function revalidateActivePromoSilently() {
+      if (!state.appliedCoupon) return;
+      const subtotal = calculateCartSubtotal();
+      if (subtotal <= 0) {
+        state.appliedPromoDiscount = 0;
+        return;
+      }
+      const phoneEl = document.getElementById("customerPhoneInput");
+      const rawPhone = phoneEl ? phoneEl.value.trim() : "";
+      try {
+        const data = await validatePromoViaApi(state.appliedCoupon, subtotal, rawPhone);
+        if (data && data.valid === true) {
+          state.appliedPromoDiscount = Number(data.discountAmount) || 0;
+          state.appliedPromoLabel = data.label || state.appliedCoupon;
+          state.promoFeedback = { type: "success", text: `تم تطبيق كود الخصم ${state.appliedPromoLabel}` };
+        } else {
+          state.appliedCoupon = "";
+          state.appliedPromoDiscount = 0;
+          state.appliedPromoLabel = "";
+          state.promoFeedback = { type: "error", text: (data && data.error) || "كود الخصم غير صالح أو منتهي الصلاحية" };
+        }
+        renderCartSummaryDrawer();
+      } catch {}
+    }
+
+    async function applyPromoCode() {
       const input = document.getElementById("promoCodeInput");
-      if (!input) return;
-      const code = input.value.trim().toUpperCase();
+      if (!input || state.isApplyingPromo) return;
+      const code = String(input.value || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       if (!code) {
         state.promoFeedback = { type: "error", text: "يرجى إدخال كود الخصم أولاً" };
         renderCartSummaryDrawer();
         return;
       }
-      if (code === "WINGO10") {
-        state.appliedCoupon = "WINGO10";
-        state.promoFeedback = { type: "success", text: "تم تطبيق كود الخصم WINGO10 (خصم 10% على الوجبات)" };
-      } else {
-        state.appliedCoupon = "";
-        state.promoFeedback = { type: "error", text: "كود الخصم غير صالح" };
-      }
+
+      const subtotal = calculateCartSubtotal();
+      const phoneEl = document.getElementById("customerPhoneInput");
+      const rawPhone = phoneEl ? phoneEl.value.trim() : "";
+
+      state.isApplyingPromo = true;
       renderCartSummaryDrawer();
+
+      try {
+        const data = await validatePromoViaApi(code, subtotal, rawPhone);
+        if (data && data.valid === true) {
+          state.appliedCoupon = code;
+          state.appliedPromoDiscount = Number(data.discountAmount) || 0;
+          state.appliedPromoLabel = data.label || code;
+          state.promoFeedback = { type: "success", text: `تم تطبيق كود الخصم ${state.appliedPromoLabel}` };
+        } else {
+          state.appliedCoupon = "";
+          state.appliedPromoDiscount = 0;
+          state.appliedPromoLabel = "";
+          state.promoFeedback = { type: "error", text: (data && data.error) || "كود الخصم غير صالح أو منتهي الصلاحية" };
+        }
+      } catch (err) {
+        state.appliedCoupon = "";
+        state.appliedPromoDiscount = 0;
+        state.appliedPromoLabel = "";
+        state.promoFeedback = { type: "error", text: "تعذر التحقق من الكود، يرجى إعادة المحاولة" };
+      } finally {
+        state.isApplyingPromo = false;
+        renderCartSummaryDrawer();
+      }
     }
 
     function removePromoCode() {
       state.appliedCoupon = "";
+      state.appliedPromoDiscount = 0;
+      state.appliedPromoLabel = "";
       state.promoFeedback = null;
       renderCartSummaryDrawer();
     }
@@ -7184,7 +7307,7 @@
         const itemsRowsHtml = itemsList.map(it => `
           <div class="tracking-item-line">
             <span>${escapeHtml(it.title || "وجبة أجنحة")} ×${it.qty || 1}</span>
-            <span class="tabular-nums">${window.formatPriceDZD((it.unitPrice || 0) * (it.qty || 1))}</span>
+            <span dir="ltr" class="price-ltr tabular-nums">${window.formatPriceDZD((it.unitPrice || 0) * (it.qty || 1))}</span>
           </div>
         `).join("");
 
@@ -7249,13 +7372,13 @@
               ${itemsRowsHtml}
               ${ord.discount > 0 ? `
                 <div class="tracking-item-line" style="color: #34D399;">
-                  <span>الخصم (WINGO10 -10%)</span>
-                  <span class="tabular-nums">-${window.formatPriceDZD(ord.discount)}</span>
+                  <span>الخصم${ord.coupon_code ? ` (${escapeHtml(ord.coupon_code)})` : ""}</span>
+                  <span dir="ltr" class="price-ltr tabular-nums">-${window.formatPriceDZD(ord.discount)}</span>
                 </div>
               ` : ""}
               <div class="tracking-total-row">
                 <span>الإجمالي</span>
-                <span class="tracking-total-val tabular-nums">${window.formatPriceDZD(ord.total)}</span>
+                <span dir="ltr" class="tracking-total-val tabular-nums">${window.formatPriceDZD(ord.total)}</span>
               </div>
             </div>
 
@@ -7296,6 +7419,7 @@
       overlay.classList.add("open");
 
       switchDrawerTab(initialTab);
+      if (state.appliedCoupon) revalidateActivePromoSilently();
     }
 
     function renderCartSummaryDrawer() {
@@ -7347,11 +7471,11 @@
         </div>
       `;
 
-      let subtotal = 0;
+      const totals = getOrderTotals();
+      const subtotal = totals.subtotal;
 
       state.cartItems.forEach(item => {
-        const lineTotal = item.unitPrice * (item.qty || 1);
-        subtotal += lineTotal;
+        const lineTotal = (Number(item.unitPrice) || 0) * (item.qty || 1);
 
         let detailsHtml = "";
         if (item.type === "custom") {
@@ -7401,7 +7525,7 @@
           <div class="cart-item-card">
             <div class="cart-item-top">
               <div class="cart-item-title">${escapeHtml(item.title)}</div>
-              <div class="cart-item-price tabular-nums">${window.formatPriceDZD(lineTotal)}</div>
+              <div dir="ltr" class="cart-item-price tabular-nums">${window.formatPriceDZD(lineTotal)}</div>
             </div>
             ${detailsHtml}
             <div class="cart-item-controls">
@@ -7423,10 +7547,11 @@
         `;
       });
 
-      const discount = calculatePromoDiscount(subtotal);
-      const deliveryFee = getActiveDeliveryFee();
-      const grandTotal = Math.max(0, subtotal - discount) + deliveryFee;
-      const isCouponApplied = state.appliedCoupon === "WINGO10";
+      const discount = totals.discountAmount;
+      const deliveryFee = totals.deliveryFee;
+      const grandTotal = totals.finalTotal;
+      const isCouponApplied = Boolean(state.appliedCoupon && discount > 0);
+      const promoDisplayBadge = escapeHtml(state.appliedPromoLabel || state.appliedCoupon || "خصم");
 
       itemsHtml += `
         <div class="promo-coupon-wrap">
@@ -7434,16 +7559,17 @@
           <div class="promo-input-row">
             <input
               type="text"
+              dir="ltr"
               id="promoCodeInput"
               class="promo-input"
               value="${escapeHtml(state.appliedCoupon || "")}"
-              placeholder="أدخل كود الخصم (مثال: WINGO10)"
+              placeholder="أدخل كود الخصم"
               ${isCouponApplied ? "readonly" : ""}
             />
             ${isCouponApplied ? `
               <button type="button" class="promo-apply-btn is-remove" onclick="removePromoCode()">إزالة</button>
             ` : `
-              <button type="button" class="promo-apply-btn" onclick="applyPromoCode()">تطبيق</button>
+              <button type="button" class="promo-apply-btn" ${state.isApplyingPromo ? "disabled" : ""} onclick="applyPromoCode()">${state.isApplyingPromo ? "جارٍ التحقق..." : "تطبيق"}</button>
             `}
           </div>
           ${state.promoFeedback ? `
@@ -7456,21 +7582,21 @@
         <div style="margin-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 10px;">
           <div class="drawer-item-row">
             <span class="drawer-item-label">المجموع الفرعي:</span>
-            <span class="drawer-item-value tabular-nums">${window.formatPriceDZD(subtotal)}</span>
+            <span dir="ltr" class="drawer-item-value price-ltr tabular-nums">${window.formatPriceDZD(subtotal)}</span>
           </div>
           ${discount > 0 ? `
             <div class="drawer-item-row" style="margin-top: 4px;">
-              <span class="drawer-item-label" style="color: #34D399; font-weight: 700;">الخصم (WINGO10 -10%):</span>
-              <span class="drawer-item-value tabular-nums" style="color: #34D399; font-weight: 800;">-${window.formatPriceDZD(discount)}</span>
+              <span class="drawer-item-label" style="color: #34D399; font-weight: 700;">الخصم (${promoDisplayBadge}):</span>
+              <span dir="ltr" class="drawer-item-value price-ltr tabular-nums" style="color: #34D399; font-weight: 800;">-${window.formatPriceDZD(discount)}</span>
             </div>
           ` : ""}
           <div class="drawer-item-row" style="margin-top: 4px;">
             <span class="drawer-item-label">التوصيل (داخل المدينة فقط):</span>
-            <span class="drawer-item-value tabular-nums" style="color: #FF9433; font-weight: 800;">${window.formatPriceDZD(deliveryFee)}</span>
+            <span dir="ltr" class="drawer-item-value price-ltr tabular-nums" style="color: #FF9433; font-weight: 800;">${window.formatPriceDZD(deliveryFee)}</span>
           </div>
           <div class="drawer-item-row" style="margin-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.16); padding-top: 10px;">
             <span class="drawer-item-label" style="font-weight: 900; color: #FFFFFF; font-size: 14px;">المجموع الكلي للدفع:</span>
-            <span class="drawer-item-value tabular-nums" style="color: #FF9433; font-size: 18px; font-weight: 900;">
+            <span dir="ltr" class="drawer-item-value price-ltr tabular-nums" style="color: #FF9433; font-size: 18px; font-weight: 900;">
               ${window.formatPriceDZD(grandTotal)}
             </span>
           </div>
@@ -7490,7 +7616,7 @@
           submitBtn.style.cursor = "pointer";
           submitBtn.innerHTML = `
             <span>تأكيد الطلب الآن</span>
-            <span class="tabular-nums">(${window.formatPriceDZD(grandTotal)})</span>
+            <span dir="ltr" class="price-ltr tabular-nums">(${window.formatPriceDZD(grandTotal)})</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
@@ -7512,6 +7638,7 @@
       saveCartToStorage();
       updateCartBadge();
       renderCartSummaryDrawer();
+      if (state.appliedCoupon) revalidateActivePromoSilently();
     }
 
     function handleRemoveCartItem(cartItemId) {
@@ -7519,6 +7646,7 @@
       saveCartToStorage();
       updateCartBadge();
       renderCartSummaryDrawer();
+      if (state.appliedCoupon) revalidateActivePromoSilently();
     }
 
     function closeOrderDrawer() {
@@ -7540,6 +7668,10 @@
         errEl.innerText = "";
       }
       saveCustomerProfileDraft();
+      const normalized = normalizeAlgerianPhone(input.value);
+      if (state.appliedCoupon && /^0[567]\d{8}$/.test(normalized)) {
+        revalidateActivePromoSilently();
+      }
     }
 
     function handleAddressInput(input) {
@@ -7679,17 +7811,16 @@
         customer_address: rawAddress,
       });
 
-      const subtotal = calculateCartSubtotal();
-      const discount = calculatePromoDiscount(subtotal);
-      const deliveryFee = getActiveDeliveryFee();
-      const grandTotal = Math.max(0, subtotal - discount) + deliveryFee;
+      const totals = getOrderTotals();
+      const subtotal = totals.subtotal;
+      const discount = totals.discountAmount;
+      const deliveryFee = totals.deliveryFee;
+      const grandTotal = totals.finalTotal;
       const appliedCoupon = state.appliedCoupon || "";
+      const promoDesc = state.appliedPromoLabel || "";
 
       const noteParts = [];
       if (customerName) noteParts.push(`الاسم: ${customerName}`);
-      if (appliedCoupon && discount > 0) {
-        noteParts.push(`كود الخصم: ${appliedCoupon} (-10% = -${window.formatPriceDZD(discount)} | الإجمالي بعد الخصم: ${window.formatPriceDZD(grandTotal)})`);
-      }
       if (notes) noteParts.push(notes);
       const combinedNotes = noteParts.join(" | ");
 
@@ -7702,7 +7833,7 @@
         submitBtn.style.cursor = "not-allowed";
         submitBtn.innerHTML = `
           <span style="display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.8s linear infinite;margin-inline-end:8px;vertical-align:middle;"></span>
-          <span>جارٍ إرسال وتأكيد الطلب...</span>
+          <span>جاري إرسال طلبك إلى المطبخ...</span>
         `;
       }
 
@@ -7714,7 +7845,7 @@
           submitBtn.style.cursor = "pointer";
           submitBtn.innerHTML = `
             <span>تأكيد الطلب الآن</span>
-            <span class="tabular-nums">(${window.formatPriceDZD(grandTotal)})</span>
+            <span dir="ltr" class="price-ltr tabular-nums">(${window.formatPriceDZD(grandTotal)})</span>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
@@ -7775,18 +7906,21 @@
       restoreSubmitBtn();
 
       const orderId = result.orderId || Math.floor(100000 + Math.random() * 900000);
-      const serverTotal = typeof result.total === "number" ? result.total : grandTotal;
-      const finalTotal = discount > 0 ? grandTotal : serverTotal;
+      const verifiedServerSubtotal = typeof result.subtotal === "number" ? result.subtotal : subtotal;
+      const verifiedServerDiscount = typeof result.discount === "number" ? result.discount : discount;
+      const verifiedServerPromo = result.promoCode || appliedCoupon;
+      const verifiedServerFee = typeof result.deliveryFee === "number" ? result.deliveryFee : deliveryFee;
+      const finalTotal = typeof result.total === "number" ? result.total : grandTotal;
 
       // Save to My Orders History & Active Orders Dot
       const orderRecord = {
         order_number: String(orderId),
         created_at: new Date().toISOString(),
         items: orderedItems,
-        subtotal: subtotal,
-        delivery_fee: deliveryFee,
-        discount: discount,
-        coupon_code: appliedCoupon || "",
+        subtotal: verifiedServerSubtotal,
+        delivery_fee: verifiedServerFee,
+        discount: verifiedServerDiscount,
+        coupon_code: verifiedServerPromo || "",
         total: finalTotal,
         customer_name: customerName,
         customer_phone: cleanPhone,
@@ -7845,7 +7979,7 @@
       msg += `------------------------------------\n`;
       msg += `• المجموع الفرعي: ${window.formatPriceDZD(subtotal)}\n`;
       if (discount > 0) {
-        msg += `• الخصم (${appliedCoupon} -10%): -${window.formatPriceDZD(discount)}\n`;
+        msg += `• الخصم (${appliedCoupon}${promoDesc ? ' ' + promoDesc : ''}): -${window.formatPriceDZD(discount)}\n`;
       }
       msg += `• التوصيل (داخل المدينة): ${window.formatPriceDZD(deliveryFee)}\n`;
       msg += `• المجموع النهائي للدفع: *${window.formatPriceDZD(finalTotal)}*\n`;
@@ -7857,6 +7991,8 @@
       // 4. Clear Cart & Coupon & Close Drawer Upon Successful Order
       state.cartItems = [];
       state.appliedCoupon = "";
+      state.appliedPromoDiscount = 0;
+      state.appliedPromoLabel = "";
       state.promoFeedback = null;
       saveCartToStorage();
       updateCartBadge();
@@ -7877,10 +8013,10 @@
         address: rawAddress,
         notes: notes || "",
         items: orderedItems,
-        subtotal: subtotal,
-        discount: discount,
-        couponCode: appliedCoupon,
-        deliveryFee: deliveryFee,
+        subtotal: verifiedServerSubtotal,
+        discount: verifiedServerDiscount,
+        couponCode: verifiedServerPromo,
+        deliveryFee: verifiedServerFee,
         total: finalTotal,
         whatsappUrl: whatsappUrl
       };
@@ -7936,8 +8072,8 @@
 
       if (stage === "processing") {
         if (led) led.className = "printer-status-led led-processing";
-        if (modeBadge) modeBadge.textContent = "BUSY";
-        if (statusText) statusText.textContent = "جاري إرسال طلبك...";
+        if (modeBadge) modeBadge.textContent = "قيد الإرسال";
+        if (statusText) statusText.textContent = "جاري إرسال طلبك إلى المطبخ...";
         if (iconWrap) {
           iconWrap.innerHTML = `
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 0.8s linear infinite;">
@@ -7951,8 +8087,8 @@
         if (actions) actions.style.display = "none";
       } else if (stage === "printing") {
         if (led) led.className = "printer-status-led led-printing";
-        if (modeBadge) modeBadge.textContent = "BUSY";
-        if (statusText) statusText.textContent = "جاري طباعة الوصل...";
+        if (modeBadge) modeBadge.textContent = "جاري التجهيز";
+        if (statusText) statusText.textContent = "جاري إعداد وصل الطلب...";
         if (iconWrap) {
           iconWrap.innerHTML = `
             <span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(251,191,36,0.3);border-top-color:#FBBF24;border-radius:50%;animation:spin 0.5s linear infinite;"></span>
@@ -7971,7 +8107,7 @@
         }, 1750);
       } else if (stage === "complete") {
         if (led) led.className = "printer-status-led led-complete";
-        if (modeBadge) modeBadge.textContent = "READY";
+        if (modeBadge) modeBadge.textContent = "مؤكد";
         if (statusText) statusText.textContent = "تم تأكيد طلبك بنجاح";
         if (iconWrap) {
           iconWrap.innerHTML = `
@@ -8126,21 +8262,21 @@
           <div class="receipt-totals-list">
             <div class="receipt-total-row">
               <span>المجموع الفرعي:</span>
-              <span class="tabular-nums" style="font-weight: 700;">${window.formatPriceDZD(subtotal)}</span>
+              <span dir="ltr" class="price-ltr tabular-nums" style="font-weight: 700;">${window.formatPriceDZD(subtotal)}</span>
             </div>
             ${discount > 0 ? `
               <div class="receipt-total-row" style="color: #059669; font-weight: 700;">
-                <span>الخصم (${couponCode || 'WINGO10'} -10%):</span>
-                <span class="tabular-nums">-${window.formatPriceDZD(discount)}</span>
+                <span>الخصم (${couponCode || 'ترويجي'}):</span>
+                <span dir="ltr" class="price-ltr tabular-nums">-${window.formatPriceDZD(discount)}</span>
               </div>
             ` : ""}
             <div class="receipt-total-row">
               <span>التوصيل (داخل المدينة):</span>
-              <span class="tabular-nums" style="font-weight: 700;">${window.formatPriceDZD(deliveryFee)}</span>
+              <span dir="ltr" class="price-ltr tabular-nums" style="font-weight: 700;">${window.formatPriceDZD(deliveryFee)}</span>
             </div>
             <div class="receipt-grand-total">
               <span>الإجمالي للدفع:</span>
-              <span class="receipt-grand-amount tabular-nums">${window.formatPriceDZD(total)}</span>
+              <span dir="ltr" class="receipt-grand-amount price-ltr tabular-nums">${window.formatPriceDZD(total)}</span>
             </div>
           </div>
 
@@ -8220,11 +8356,11 @@
         itemsRecapHtml = `
           <div style="font-size: 12.5px; color: #CBD5E1; margin-bottom: 6px; font-weight: 800;">الوجبات المطلوبة:</div>
         `;
-        orderedItems.forEach(it => {
+            orderedItems.forEach(it => {
           itemsRecapHtml += `
             <div class="drawer-item-row" style="font-size: 12.5px;">
               <span class="drawer-item-label">${escapeHtml(it.title)} (×${it.qty || 1}):</span>
-              <span class="drawer-item-value tabular-nums">${window.formatPriceDZD(it.unitPrice * (it.qty || 1))}</span>
+              <span dir="ltr" class="drawer-item-value price-ltr tabular-nums">${window.formatPriceDZD((it.unitPrice || 0) * (it.qty || 1))}</span>
             </div>
           `;
         });
@@ -8271,7 +8407,7 @@
             ` : ''}
             <div class="drawer-item-row" style="margin-top: 6px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px;">
               <span class="drawer-item-label" style="font-weight: 800; color: white;">المبلغ للدفع عند الاستلام:</span>
-              <span class="drawer-item-value tabular-nums" style="color: var(--brand-orange); font-size: 16px; font-weight: 900;">
+              <span dir="ltr" class="drawer-item-value price-ltr tabular-nums" style="color: var(--brand-orange); font-size: 16px; font-weight: 900;">
                 ${window.formatPriceDZD(total)}
               </span>
             </div>

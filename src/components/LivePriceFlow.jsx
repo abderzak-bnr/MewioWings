@@ -44,11 +44,13 @@ export default function LivePriceFlow({ initialPrice = 850 }) {
 
   return (
     <span
+      dir="ltr"
       className="tabular-nums"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         direction: 'ltr',
+        unicodeBidi: 'isolate',
         fontVariantNumeric: 'tabular-nums',
         fontFeatureSettings: '"tnum"',
         fontFamily: 'var(--font-cairo), system-ui, sans-serif',
@@ -57,6 +59,7 @@ export default function LivePriceFlow({ initialPrice = 850 }) {
       }}
     >
       <NumberFlow
+        dir="ltr"
         value={price}
         locales="fr-FR"
         format={{ useGrouping: true, maximumFractionDigits: 0 }}
@@ -64,7 +67,8 @@ export default function LivePriceFlow({ initialPrice = 850 }) {
         style={{
           fontVariantNumeric: 'tabular-nums',
           fontFeatureSettings: '"tnum"',
-          direction: 'ltr'
+          direction: 'ltr',
+          unicodeBidi: 'isolate'
         }}
       />
     </span>
