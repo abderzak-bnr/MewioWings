@@ -67,12 +67,12 @@ export function normalizePromoCode(raw: string): string {
 }
 
 /**
- * Formats an integer DZD amount consistently: "2 270 دج".
+ * Formats an integer DZD amount consistently with Unicode LTR isolate around digits: "1 050 دج".
  */
 export function formatPriceDZD(amount: number | string | null | undefined): string {
   const num = Math.round(Number(amount) || 0);
   const formatted = num.toLocaleString('fr-FR').replace(/[\u00A0\u202F]/g, ' ');
-  return `${formatted} دج`;
+  return `\u2066${formatted}\u2069 دج`;
 }
 
 /**
