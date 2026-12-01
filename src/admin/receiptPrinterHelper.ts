@@ -84,11 +84,11 @@ export function generateReceiptHtml(order: any, menuList: any[] = []): string {
   const customerNotes = order.notes ? String(order.notes).trim() : '';
 
   const statusMap: Record<string, string> = {
-    new: 'طلب جديد 🆕',
-    preparing: 'قيد التحضير 🍳',
-    delivering: 'في التوصيل 🛵',
-    completed: 'مكتمل ✅',
-    cancelled: 'ملغى ❌',
+    new: 'طلب جديد',
+    preparing: 'قيد التحضير',
+    delivering: 'في التوصيل',
+    completed: 'مكتمل',
+    cancelled: 'ملغى',
   };
   const orderStatusText = statusMap[order.status] || 'طلب مؤكد';
 
@@ -314,7 +314,7 @@ export function generateReceiptHtml(order: any, menuList: any[] = []): string {
 </head>
 <body>
   <div class="header">
-    <div class="brand-title">🍗 WINGO!</div>
+    <div class="brand-title">WINGO!</div>
     <div class="brand-sub">أجنحة دجاج مقرمشة — المدية</div>
     <div class="brand-city">خدمة التوصيل السريع • وصل المطبخ / الزبون</div>
   </div>
@@ -392,7 +392,7 @@ export function generateReceiptHtml(order: any, menuList: any[] = []): string {
   </div>
 
   <div class="footer">
-    <div>شكراً لاختياركم WINGO! — نتمنى لكم وجبة شهية 🍗</div>
+    <div>شكراً لاختياركم WINGO! — نتمنى لكم وجبة شهية</div>
     <div style="font-size: 10px; margin-top: 2px; color: #555;">WINGO! POS SYSTEM • وقت الطباعة: ${new Date().toLocaleTimeString(
       'fr-FR',
       { hour: '2-digit', minute: '2-digit' }
@@ -603,7 +603,7 @@ export function getSampleOrderForTestPrint(): any {
         unitPrice: 1250,
         wingsCount: 12,
         sauceName: 'sauce_buffalo',
-        spiceTitle: 'حار جداً 🔥🔥',
+        spiceTitle: 'حار جداً',
         selectedDips: { ranch: 2, cheddar: 1 },
         selectedSides: { fries: 1 },
       },

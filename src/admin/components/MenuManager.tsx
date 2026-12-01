@@ -1,8 +1,8 @@
 // src/admin/components/MenuManager.tsx
-// Module 2: Menu & Availability Manager for WINGO! POS
+// Module 2: Menu & Availability Manager (Commercial POS Style, Arabic RTL)
 
-import React, { useState, useMemo, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useLenis } from 'lenis/react';
 import {
   Package,
   Plus,
@@ -11,15 +11,9 @@ import {
   RefreshCw,
   Search,
   Upload,
-  Check,
   X,
   Layers,
   Image as ImageIcon,
-  DollarSign,
-  Tag,
-  AlertCircle,
-  Eye,
-  EyeOff,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { compressImageToWebP } from '../receiptPrinterHelper';
@@ -65,11 +59,9 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  // Item Add/Edit Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
-  // Form Fields
   const [formNameAr, setFormNameAr] = useState('');
   const [formCategory, setFormCategory] = useState('wing_size');
   const [formPrice, setFormPrice] = useState<number | string>(0);
@@ -80,8 +72,19 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const lenis = useLenis();
 
-  // Category items counting
+  useEffect(() => {
+    if (isModalOpen || deleteConfirmId) {
+      lenis?.stop();
+    } else {
+      lenis?.start();
+    }
+    return () => {
+      lenis?.start();
+    };
+  }, [isModalOpen, deleteConfirmId, lenis]);
+
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: menuItems.length };
     MENU_CATEGORIES.forEach((cat) => {
@@ -94,10 +97,8 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
     return counts;
   }, [menuItems]);
 
-  // Filtered Items
   const filteredItems = useMemo(() => {
     return menuItems.filter((item) => {
-      // Category filter
       if (selectedCategory !== 'all') {
         const catConfig = MENU_CATEGORIES.find((c) => c.key === selectedCategory);
         const matchesCategory =
@@ -106,7 +107,6 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
         if (!matchesCategory) return false;
       }
 
-      // Search filter
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
         const nameMatch = (item.name_ar || item.name || '').toLowerCase().includes(q);
@@ -121,9 +121,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
   const handleOpenAddModal = (presetCategory?: string) => {
     setEditingItem(null);
     setFormNameAr('');
-    setFormCategory(
-      presetCategory && presetCategory !== 'all' ? presetCategory : 'wing_size'
-    );
+    setFormCategory(presetCategory && presetCategory !== 'all' ? presetCategory : 'wing_size');
     setFormPrice(0);
     setFormDescription('');
     setFormImageUrl('');
@@ -152,11 +150,10 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
 
     setIsUploadingImage(true);
     try {
-      // Compress to WebP via HTML5 Canvas (max 800px, 0.8 quality)
       const webpBlob = await compressImageToWebP(file);
       const fileName = `menu_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.webp`;
 
-      const { data, error } = await supabase.storage
+      const { error } = await supabase.storage
         .from('menu-images')
         .upload(fileName, webpBlob, {
           contentType: 'image/webp',
@@ -176,12 +173,11 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
       }
     } catch (err: any) {
       console.warn('Supabase storage upload error:', err);
-      // Fallback: create object URL or direct base64 for instant preview
       try {
         const previewUrl = URL.createObjectURL(file);
         setFormImageUrl(previewUrl);
         alert('تم تعيين المعاينة المحلية للصورة (تعذر رفعها إلى Supabase Storage)');
-      } catch (e) {
+      } catch {
         alert('تعذر معالجة الصورة: ' + (err.message || String(err)));
       }
     } finally {
@@ -225,15 +221,15 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
 
   return (
     <div className="w-full space-y-4" dir="rtl">
-      {/* Top Header & Action Strip */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-zinc-900/90 border border-zinc-800/80 p-4 rounded-2xl shadow-lg backdrop-blur-md">
+      {/* Header Strip */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base sm:text-lg font-black text-white font-cairo flex items-center gap-2">
-            <Package className="w-5 h-5 text-orange-500" />
-            <span>إدارة المنيو وتوفر الأصناف</span>
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <Package strokeWidth={1.75} className="w-5 h-5 text-slate-700" />
+            <span>إدارة القائمة وتوفر الأصناف</span>
           </h2>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            تحديث فوري لأسعار الوجبات، الصوصات، والصور مع التبديل اللحظي للتوفر.
+          <p className="text-xs text-slate-500 mt-0.5">
+            تحديث فوري للأسعار والصور وحالة التوفر على المتجر.
           </p>
         </div>
 
@@ -243,27 +239,28 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
               type="button"
               onClick={onSeedMenu}
               disabled={loading}
-              className="h-11 px-3.5 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 font-bold text-xs rounded-xl flex items-center gap-2 transition-all"
+              className="min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg flex items-center gap-2 transition-colors"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              <span>مزامنة المنيو الأولي</span>
+              <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <span>مزامنة القائمة الأولية</span>
             </button>
           )}
 
           <button
             type="button"
-            onClick={() => handleOpenAddModal(selectedCategory !== 'all' ? selectedCategory : 'wing_size')}
-            className="h-11 px-4 bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-orange-400 text-white font-black text-xs sm:text-sm rounded-xl flex items-center gap-2 transition-all shadow-md shadow-orange-600/25 active:scale-95"
+            onClick={() =>
+              handleOpenAddModal(selectedCategory !== 'all' ? selectedCategory : 'wing_size')
+            }
+            className="min-h-[44px] px-4 bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-2 transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            <span>صنف جديد</span>
+            <Plus strokeWidth={1.75} className="w-4 h-4" />
+            <span>إضافة صنف</span>
           </button>
         </div>
       </div>
 
-      {/* Categories Filter Tabs & Search */}
+      {/* Category Filter Tabs & Search */}
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-        {/* Category Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
           {MENU_CATEGORIES.map((cat) => {
             const isActive = selectedCategory === cat.key;
@@ -273,16 +270,16 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                 key={cat.key}
                 type="button"
                 onClick={() => setSelectedCategory(cat.key)}
-                className={`min-h-[42px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-2 transition-all ${
+                className={`min-h-[44px] px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-2 border transition-colors ${
                   isActive
-                    ? 'bg-orange-600 text-white shadow-sm border border-orange-500'
-                    : 'bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
+                    ? 'bg-red-600 border-red-600 text-white'
+                    : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
                 }`}
               >
                 <span>{cat.label}</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                    isActive ? 'bg-black/25 text-white' : 'bg-zinc-800 text-zinc-400'
+                  className={`tabular-nums px-1.5 py-0.5 rounded text-[11px] font-extrabold ${
+                    isActive ? 'bg-red-700 text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   {count}
@@ -292,22 +289,26 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
           })}
         </div>
 
-        {/* Search Input */}
         <div className="relative w-full lg:w-72">
-          <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+          <Search
+            strokeWidth={1.75}
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"
+          />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="بحث في أصناف المنيو..."
-            className="w-full h-10 pr-9 pl-8 rounded-xl bg-zinc-900 border border-zinc-800 text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-orange-500"
+            placeholder="بحث في أصناف القائمة..."
+            className="w-full min-h-[44px] pr-10 pl-9 rounded-lg bg-white border border-slate-200 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs w-4 h-4"
+              aria-label="مسح البحث"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 w-7 h-7 flex items-center justify-center rounded-md"
             >
-              ✕
+              <X strokeWidth={1.75} className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -317,35 +318,40 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-            <div key={i} className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-4 animate-pulse space-y-3">
+            <div
+              key={i}
+              className="bg-white border border-slate-200 rounded-xl p-4 animate-pulse space-y-3"
+            >
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-zinc-800 rounded-xl" />
+                <div className="w-12 h-12 bg-slate-200 rounded-lg" />
                 <div className="space-y-1.5 flex-1">
-                  <div className="h-4 bg-zinc-800 rounded w-3/4" />
-                  <div className="h-3 bg-zinc-800 rounded w-1/2" />
+                  <div className="h-4 bg-slate-200 rounded w-3/4" />
+                  <div className="h-3 bg-slate-100 rounded w-1/2" />
                 </div>
               </div>
-              <div className="h-9 bg-zinc-950/60 rounded-xl" />
+              <div className="h-10 bg-slate-100 rounded-lg" />
             </div>
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-12 text-center flex flex-col items-center justify-center">
-          <div className="w-14 h-14 rounded-2xl bg-zinc-800/80 flex items-center justify-center text-zinc-500 mb-3">
-            <Layers className="w-7 h-7 opacity-60" />
+        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center flex flex-col items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 mb-3">
+            <Layers strokeWidth={1.75} className="w-6 h-6" />
           </div>
-          <h3 className="text-sm font-black text-white mb-1">لا توجد أصناف مطابقة</h3>
-          <p className="text-xs text-zinc-400 mb-4">
+          <h3 className="text-sm font-bold text-slate-900 mb-1">لا توجد أصناف مطابقة</h3>
+          <p className="text-xs text-slate-500 mb-4">
             {searchQuery
-              ? 'لم نعثر على أصناف تطابق البحث المحدد في هذا القسم.'
-              : 'هذا القسم لا يحتوي على أي صنف حالياً، اضغط على صنف جديد لإضافته.'}
+              ? 'لم يتم العثور على أصناف تطابق البحث المحدد.'
+              : 'هذا القسم لا يحتوي على أي أصناف حالياً.'}
           </p>
           <button
             type="button"
-            onClick={() => handleOpenAddModal(selectedCategory !== 'all' ? selectedCategory : 'wing_size')}
-            className="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs rounded-xl"
+            onClick={() =>
+              handleOpenAddModal(selectedCategory !== 'all' ? selectedCategory : 'wing_size')
+            }
+            className="min-h-[44px] px-4 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-lg transition-colors"
           >
-            إضافة صنف الآن
+            إضافة صنف جديد
           </button>
         </div>
       ) : (
@@ -355,16 +361,12 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
             return (
               <div
                 key={item.id}
-                className={`bg-zinc-900 border rounded-2xl p-4 flex flex-col justify-between shadow-md transition-all ${
-                  isAvailable
-                    ? 'border-zinc-800 hover:border-zinc-700'
-                    : 'border-zinc-800/50 opacity-70 bg-zinc-900/40'
+                className={`bg-white border rounded-xl p-4 flex flex-col justify-between transition-colors ${
+                  isAvailable ? 'border-slate-200' : 'border-slate-200 bg-slate-50/70 opacity-80'
                 }`}
               >
-                {/* Item Top: Image & Info */}
                 <div className="flex items-start gap-3 mb-3">
-                  {/* Item Image with Fallback */}
-                  <div className="relative w-14 h-14 rounded-xl bg-zinc-950 border border-zinc-800 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                  <div className="relative w-14 h-14 rounded-lg bg-slate-50 border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
                     {item.image_url ? (
                       <img
                         src={item.image_url}
@@ -375,71 +377,74 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                         }}
                       />
                     ) : (
-                      <Package className="w-6 h-6 text-orange-500/70" />
+                      <Package strokeWidth={1.75} className="w-6 h-6 text-slate-400" />
                     )}
                   </div>
 
-                  {/* Title & Price */}
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-black text-white truncate font-cairo">
+                    <h3 className="text-sm font-bold text-slate-900 truncate">
                       {item.name_ar || item.name}
                     </h3>
-                    <div className="text-sm font-black text-orange-500 font-cairo mt-0.5">
+                    <div className="tabular-nums text-sm font-extrabold text-slate-900 mt-0.5">
                       {item.price > 0 ? (
                         <>
                           {item.price.toLocaleString('fr-DZ')}{' '}
-                          <span className="text-[11px] font-bold text-orange-400">دج</span>
+                          <span className="text-xs font-semibold text-slate-500">دج</span>
                         </>
                       ) : (
-                        <span className="text-xs font-bold text-emerald-400">مشمول / مجاني</span>
+                        <span className="text-xs font-bold text-emerald-700">مشمول / مجاني</span>
                       )}
                     </div>
                     {item.description && (
-                      <p className="text-[11px] text-zinc-400 line-clamp-1 mt-0.5">
+                      <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
                         {item.description}
                       </p>
                     )}
                   </div>
                 </div>
 
-                {/* Controls: Availability Switch & Actions */}
-                <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2">
-                  {/* Instant 1-tap availability Switch */}
+                {/* Controls */}
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={isAvailable}
                     onClick={() => onToggleAvailability(item)}
-                    className={`min-h-[38px] px-3 rounded-xl border text-xs font-black flex items-center gap-1.5 transition-all ${
+                    className={`min-h-[44px] px-3 rounded-lg border text-xs font-bold flex items-center gap-2 transition-colors ${
                       isAvailable
-                        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25'
-                        : 'bg-rose-500/15 border-rose-500/30 text-rose-400 hover:bg-rose-500/25'
+                        ? 'bg-[#ECFDF5] border-emerald-200 text-[#047857] hover:bg-emerald-100/70'
+                        : 'bg-[#FEF2F2] border-red-200 text-[#DC2626] hover:bg-red-100/70'
                     }`}
                   >
                     <span
-                      className={`w-2 h-2 rounded-full ${
-                        isAvailable ? 'bg-emerald-400' : 'bg-rose-400'
+                      className={`w-7 h-4 rounded-full p-0.5 flex items-center transition-colors ${
+                        isAvailable ? 'bg-emerald-600 justify-start' : 'bg-red-500 justify-end'
                       }`}
-                    />
+                    >
+                      <span className="w-3 h-3 rounded-full bg-white block" />
+                    </span>
                     <span>{isAvailable ? 'متوفر' : 'غير متوفر'}</span>
                   </button>
 
-                  {/* Action Buttons: Edit, Delete */}
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => handleOpenEditModal(item)}
+                      aria-label="تعديل الصنف"
                       title="تعديل الصنف"
-                      className="min-h-[38px] w-9 flex items-center justify-center bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white rounded-xl border border-zinc-700/60 transition-colors"
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 rounded-lg border border-slate-200 transition-colors"
                     >
-                      <Pencil className="w-3.5 h-3.5" />
+                      <Pencil strokeWidth={1.75} className="w-4 h-4" />
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setDeleteConfirmId(item.id)}
+                      aria-label="حذف الصنف"
                       title="حذف الصنف"
-                      className="min-h-[38px] w-9 flex items-center justify-center bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-xl border border-rose-500/20 transition-colors"
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 rounded-lg border border-slate-200 hover:border-red-200 transition-colors"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 strokeWidth={1.75} className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -451,32 +456,32 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
 
       {/* Edit / Add Item Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.95, opacity: 0 }}
-            className="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 my-8"
+        <div
+          data-lenis-prevent
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto overscroll-contain"
+        >
+          <div
+            className="bg-white border border-slate-200 rounded-xl max-w-lg w-full p-5 sm:p-6 space-y-4 my-8 shadow-lg"
             dir="rtl"
           >
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <h3 className="text-base font-black text-white font-cairo">
-                {editingItem ? 'تعديل الصنف في المنيو' : 'إضافة صنف جديد'}
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-bold text-slate-900">
+                {editingItem ? 'تعديل الصنف' : 'إضافة صنف جديد'}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-zinc-400 hover:text-white text-sm p-1 rounded-lg hover:bg-zinc-800"
+                aria-label="إغلاق"
+                className="min-h-[36px] min-w-[36px] text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 flex items-center justify-center"
               >
-                ✕
+                <X strokeWidth={1.75} className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSubmitForm} className="space-y-4">
-              {/* Name (Arabic) */}
               <div>
-                <label className="block text-xs font-bold text-zinc-300 mb-1">
-                  اسم الصنف بالعربية <span className="text-orange-500">*</span>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  اسم الصنف بالعربية <span className="text-red-600">*</span>
                 </label>
                 <input
                   type="text"
@@ -484,19 +489,17 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                   value={formNameAr}
                   onChange={(e) => setFormNameAr(e.target.value)}
                   placeholder="مثال: 9 قطع أجنحة بافالو"
-                  className="w-full h-11 px-3.5 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-sm focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[44px] px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-sm focus:bg-white focus:border-red-600 focus:outline-none"
                 />
               </div>
 
-              {/* Category & Price in 2 Columns */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Category */}
                 <div>
-                  <label className="block text-xs font-bold text-zinc-300 mb-1">القسم</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">القسم</label>
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full h-11 px-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-xs sm:text-sm focus:border-orange-500 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-sm focus:bg-white focus:border-red-600 focus:outline-none"
                   >
                     <option value="wing_size">أحجام الأجنحة</option>
                     <option value="coating_sauce">صوصات الأجنحة</option>
@@ -506,23 +509,21 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                   </select>
                 </div>
 
-                {/* Price */}
                 <div>
-                  <label className="block text-xs font-bold text-zinc-300 mb-1">السعر (دج)</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">السعر (دج)</label>
                   <input
                     type="number"
                     min="0"
                     step="10"
                     value={formPrice}
                     onChange={(e) => setFormPrice(e.target.value)}
-                    className="w-full h-11 px-3.5 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-sm font-mono focus:border-orange-500 focus:outline-none"
+                    className="w-full min-h-[44px] px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-sm tabular-nums focus:bg-white focus:border-red-600 focus:outline-none"
                   />
                 </div>
               </div>
 
-              {/* Description */}
               <div>
-                <label className="block text-xs font-bold text-zinc-300 mb-1">
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
                   الوصف أو الملاحظات (اختياري)
                 </label>
                 <textarea
@@ -530,29 +531,26 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   placeholder="محتويات الوجبة أو مكونات الصوص..."
-                  className="w-full p-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-xs focus:border-orange-500 focus:outline-none resize-none"
+                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-sm focus:bg-white focus:border-red-600 focus:outline-none resize-none"
                 />
               </div>
 
-              {/* Image Upload & Preview with Canvas WebP compression */}
               <div>
-                <label className="block text-xs font-bold text-zinc-300 mb-1">صورة الصنف</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">صورة الصنف</label>
                 <div className="flex items-center gap-3">
-                  {/* Preview Box */}
-                  <div className="w-16 h-16 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="w-16 h-16 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
                     {formImageUrl ? (
                       <img
                         src={formImageUrl}
-                        alt="Preview"
+                        alt="معاينة الصورة"
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <ImageIcon className="w-6 h-6 text-zinc-600" />
+                      <ImageIcon strokeWidth={1.75} className="w-6 h-6 text-slate-400" />
                     )}
                   </div>
 
-                  {/* Upload Button */}
-                  <div className="flex-1 space-y-1.5">
+                  <div className="flex-1 space-y-2">
                     <input
                       type="file"
                       ref={fileInputRef}
@@ -564,62 +562,65 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                       type="button"
                       disabled={isUploadingImage}
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-full h-10 px-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold rounded-xl border border-zinc-700 flex items-center justify-center gap-2 transition-colors"
+                      className="w-full min-h-[44px] px-3 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold rounded-lg border border-slate-200 flex items-center justify-center gap-2 transition-colors"
                     >
-                      <Upload className={`w-4 h-4 ${isUploadingImage ? 'animate-bounce' : ''}`} />
-                      <span>{isUploadingImage ? 'جارٍ الضغط والرفع...' : 'رفع صورة مضغوطة (WebP)'}</span>
+                      <Upload strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+                      <span>
+                        {isUploadingImage ? 'جارٍ المعالجة والرفع...' : 'رفع صورة مضغوطة (WebP)'}
+                      </span>
                     </button>
 
                     <input
                       type="text"
                       value={formImageUrl}
                       onChange={(e) => setFormImageUrl(e.target.value)}
-                      placeholder="أو أدخل رابط الصورة مباشرة (URL)"
-                      className="w-full h-8 px-2.5 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-[11px] font-mono focus:border-orange-500 focus:outline-none"
+                      dir="ltr"
+                      placeholder="/images/wings-crispy-6.png"
+                      className="w-full min-h-[38px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-xs font-mono focus:bg-white focus:border-red-600 focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Submit / Cancel Buttons */}
-              <div className="flex items-center gap-2 pt-3 border-t border-zinc-800">
+              <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="flex-1 min-h-[44px] bg-orange-600 hover:bg-orange-500 text-white font-black text-xs sm:text-sm rounded-xl transition-all shadow-md shadow-orange-600/20 active:scale-95"
+                  className="flex-1 min-h-[44px] bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-lg transition-colors"
                 >
-                  {formSubmitting ? 'جارٍ الحفظ...' : editingItem ? 'تحديث الصنف' : 'إضافة الصنف للمنيو'}
+                  {formSubmitting ? 'جارٍ الحفظ...' : editingItem ? 'حفظ التعديلات' : 'إضافة الصنف'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="min-h-[44px] px-5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs rounded-xl transition-all"
+                  className="min-h-[44px] px-5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm rounded-lg transition-colors"
                 >
                   إلغاء
                 </button>
               </div>
             </form>
-          </motion.div>
+          </div>
         </div>
       )}
 
-      {/* Delete Item Confirmation Modal */}
+      {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-right"
+        <div
+          data-lenis-prevent
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overscroll-contain"
+        >
+          <div
+            className="bg-white border border-slate-200 rounded-xl max-w-sm w-full p-6 space-y-4 text-right shadow-lg"
             dir="rtl"
           >
-            <div className="w-12 h-12 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-500 flex items-center justify-center mx-auto">
-              <Trash2 className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto">
+              <Trash2 strokeWidth={1.75} className="w-5 h-5" />
             </div>
 
             <div className="text-center space-y-1">
-              <h4 className="text-base font-black text-white">تأكيد حذف الصنف من المنيو</h4>
-              <p className="text-xs text-zinc-400">
-                هل أنت متأكد من حذف هذا الصنف نهائياً من قاعدة بيانات المتجر؟
+              <h4 className="text-base font-bold text-slate-900">تأكيد حذف الصنف</h4>
+              <p className="text-xs text-slate-500">
+                سيتم حذف هذا الصنف نهائياً من قاعدة بيانات المتجر.
               </p>
             </div>
 
@@ -631,19 +632,19 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                   setDeleteConfirmId(null);
                   if (id) await onDeleteItem(id);
                 }}
-                className="flex-1 min-h-[44px] bg-rose-600 hover:bg-rose-500 text-white font-black text-xs rounded-xl transition-all"
+                className="flex-1 min-h-[44px] bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm rounded-lg transition-colors"
               >
-                تأكيد الحذف
+                حذف الصنف
               </button>
               <button
                 type="button"
                 onClick={() => setDeleteConfirmId(null)}
-                className="flex-1 min-h-[44px] bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs rounded-xl transition-all"
+                className="flex-1 min-h-[44px] bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm rounded-lg transition-colors"
               >
                 إلغاء
               </button>
             </div>
-          </motion.div>
+          </div>
         </div>
       )}
     </div>

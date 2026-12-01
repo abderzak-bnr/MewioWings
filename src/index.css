@@ -300,28 +300,42 @@ html[dir="rtl"] .skeleton-box::after {
 }
 
 /* ==========================================================
-   ADMIN ROUTE LAYOUT CONTAINMENT
-   Prevents iOS Chrome/Safari horizontal shift & viewport auto-zoom
+   ADMIN ROUTE LAYOUT CONTAINMENT & LENIS / PRINT COMPATIBILITY
+   Prevents horizontal shift, preserves sticky headers, and cleans print output
    ========================================================== */
 html.is-admin-route,
 html.is-admin-route body {
   height: auto !important;
   min-height: 100vh !important;
   overflow-y: auto !important;
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
   max-width: 100vw !important;
   width: 100% !important;
-  background-color: #14100E !important;
-  background: #14100E !important;
+  background-color: #F8FAFC !important;
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+  scroll-behavior: auto !important;
   overscroll-behavior-y: auto !important;
   box-sizing: border-box !important;
+}
+
+html.is-admin-route ::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+
+html.is-admin-route ::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+}
+
+html.is-admin-route ::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
 }
 
 html.is-admin-route #admin-root {
   display: block !important;
   width: 100% !important;
   max-width: 100vw !important;
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
   box-sizing: border-box !important;
 }
 
@@ -335,7 +349,7 @@ html.is-admin-route #admin-root {
     margin: 0;
   }
 
-  html, body {
+  html, body, html.is-admin-route, html.is-admin-route body, html.lenis, html.lenis body, .lenis.lenis-smooth {
     width: 80mm !important;
     max-width: 80mm !important;
     min-width: 80mm !important;
@@ -345,6 +359,8 @@ html.is-admin-route #admin-root {
     color: #000000 !important;
     overflow: visible !important;
     height: auto !important;
+    transform: none !important;
+    position: static !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

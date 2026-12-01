@@ -1,8 +1,9 @@
 // src/admin/AdminDashboard.tsx
-// WINGO! Restaurant Operations Command Center & POS System (Arabic RTL)
+// WINGO! Restaurant Operations & POS Command Center (Arabic RTL)
 
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ReactLenis, type LenisRef } from 'lenis/react';
+import 'lenis/dist/lenis.css';
 import { supabase } from '../lib/supabase';
 import { Toaster, toast } from 'sonner';
 import {
@@ -16,8 +17,6 @@ import {
   VolumeX,
   Printer,
   RefreshCw,
-  Store,
-  Flame,
   AlertCircle,
   CheckCircle2,
   Lock,
@@ -25,10 +24,9 @@ import {
   User,
   ChevronLeft,
   ChevronRight,
-  Menu as MenuIcon,
-  X,
-  Radio,
+  UtensilsCrossed,
 } from 'lucide-react';
+import { gsap, useGSAP } from '../lib/gsap';
 
 import { LiveOrdersCenter } from './components/LiveOrdersCenter';
 import { MenuManager, MenuItem } from './components/MenuManager';
@@ -55,7 +53,6 @@ export default function AdminDashboard() {
   const [password, setPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
-  const [authSuccessMsg, setAuthSuccessMsg] = useState('');
 
   // Orders State
   const [orders, setOrders] = useState<any[]>([]);
@@ -102,6 +99,75 @@ export default function AdminDashboard() {
     }
   });
 
+  const [autoPrintOnAccept, setAutoPrintOnAccept] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('wingo_admin_auto_print_accept') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  // Lenis + GSAP Ticker Sync
+  const lenisRef = useRef<LenisRef>(null);
+  const tabPanelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
+
+    const update = (time: number) => {
+      lenisRef.current?.lenis?.raf(time * 1000);
+    };
+
+    gsap.ticker.add(update);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(update);
+    };
+  }, []);
+
+  // Scroll to top when changing tab
+  useEffect(() => {
+    lenisRef.current?.lenis?.scrollTo(0, { immediate: true });
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0 });
+    }
+  }, [activeTab]);
+
+  // Subtle 60fps GSAP tab entrance (respects prefers-reduced-motion)
+  useGSAP(
+    () => {
+      if (!tabPanelRef.current) return;
+      const mm = gsap.matchMedia();
+      mm.add(
+        {
+          reduceMotion: '(prefers-reduced-motion: reduce)',
+        },
+        (context) => {
+          const { reduceMotion } = context.conditions || {};
+          if (reduceMotion) {
+            gsap.set(tabPanelRef.current, { autoAlpha: 1, clearProps: 'transform' });
+            return;
+          }
+          gsap.fromTo(
+            tabPanelRef.current,
+            { autoAlpha: 0, y: 8 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.22,
+              ease: 'power3.out',
+              clearProps: 'transform,opacity,visibility',
+            }
+          );
+        }
+      );
+      return () => mm.revert();
+    },
+    { scope: tabPanelRef, dependencies: [activeTab] }
+  );
+
   // Check Supabase Auth Session on mount
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -126,7 +192,6 @@ export default function AdminDashboard() {
     fetchMenuItems();
     fetchSettings();
 
-    // Subscribe to Realtime Orders updates
     const channel = supabase
       .channel('admin-live-orders-realtime')
       .on(
@@ -140,7 +205,7 @@ export default function AdminDashboard() {
             const orderNum = payload.new.order_number || payload.new.id || '';
             const customerName = payload.new.customer_name || 'زبون';
             const totalVal = payload.new.total || 0;
-            toast.success(`طلب جديد وصل! #${orderNum}`, {
+            toast.success(`طلب جديد #${orderNum}`, {
               description: `${customerName} • ${Number(totalVal).toLocaleString('fr-DZ')} دج`,
               duration: 8000,
             });
@@ -165,7 +230,6 @@ export default function AdminDashboard() {
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    setAuthSuccessMsg('');
     setAuthLoading(true);
 
     try {
@@ -174,9 +238,9 @@ export default function AdminDashboard() {
         password,
       });
       if (error) throw error;
-      toast.success('تم تسجيل الدخول بنجاح! مرحباً بك في لوحة WINGO!');
+      toast.success('تم تسجيل الدخول بنجاح');
     } catch (err: any) {
-      setAuthError(err.message || 'حدث خطأ في عملية تسجيل الدخول. تحقق من البريد وكلمة المرور.');
+      setAuthError(err.message || 'تعذر تسجيل الدخول. يرجى التحقق من البريد الإلكتروني وكلمة المرور.');
       toast.error('فشل تسجيل الدخول');
     } finally {
       setAuthLoading(false);
@@ -187,7 +251,7 @@ export default function AdminDashboard() {
     try {
       await supabase.auth.signOut();
       setSession(null);
-      toast.info('تم تسجيل الخروج بنجاح');
+      toast.info('تم تسجيل الخروج');
     } catch (err: any) {
       console.error('Logout error:', err);
     }
@@ -202,9 +266,9 @@ export default function AdminDashboard() {
     } catch {}
     if (nextVal) {
       playOrderChime();
-      toast.success('تم تفعيل صوت التنبيه للطلبات الجديدة');
+      toast.success('تم تفعيل صوت التنبيه');
     } else {
-      toast.info('تم كتم صوت التنبيه للطلبات');
+      toast.info('تم كتم صوت التنبيه');
     }
   };
 
@@ -215,28 +279,39 @@ export default function AdminDashboard() {
       localStorage.setItem('wingo_admin_rawbt_print', String(enabled));
     } catch {}
     if (enabled) {
-      toast.success('تم تفعيل الطباعة المباشرة عبر RawBT (أندرويد)');
+      toast.success('تم تفعيل الطباعة المباشرة عبر RawBT');
     } else {
-      toast.info('تم تفعيل الطباعة الحرارية عبر نافذة المتصفح المعتادة');
+      toast.info('تم تفعيل طباعة المتصفح 80mm');
     }
   };
 
-  // Thermal Receipt Printing Handler
+  // Auto-Print on Accept Toggle Handler
+  const handleToggleAutoPrint = (enabled?: boolean) => {
+    const nextVal = enabled !== undefined ? enabled : !autoPrintOnAccept;
+    setAutoPrintOnAccept(nextVal);
+    try {
+      localStorage.setItem('wingo_admin_auto_print_accept', String(nextVal));
+    } catch {}
+    if (nextVal) {
+      toast.success('تم تفعيل الطباعة التلقائية عند قبول الطلب');
+    } else {
+      toast.info('تم إيقاف الطباعة التلقائية عند القبول');
+    }
+  };
+
+  // Thermal Receipt Printing Handler (Preserves 1-page 80mm isolation + zero iOS auto-zoom)
   const handlePrintOrder = (order: any) => {
     if (!order) return;
     const receiptHtml = generateReceiptHtml(order, menuItems);
 
-    // 1. Set fallback HTML in DOM
     setPrintReceiptHtml(receiptHtml);
 
-    // 2. Android POS Silent Print via RawBT intent
     if (rawbtDirectPrint) {
       printWithRawBT(receiptHtml);
-      toast.info('تم إرسال أمر الطباعة إلى تطبيق RawBT');
+      toast.info('تم إرسال الوصل إلى تطبيق RawBT');
       return;
     }
 
-    // 3. Isolated Hidden Iframe Printing (Zero-size, in-viewport, no iOS zoom)
     printReceiptViaIframe(receiptHtml);
   };
 
@@ -244,7 +319,7 @@ export default function AdminDashboard() {
   const handleTestPrint = () => {
     const sampleOrder = getSampleOrderForTestPrint();
     handlePrintOrder(sampleOrder);
-    toast.success('تم إرسال وصل تجريبي (80mm) للطباعة الحرارية');
+    toast.success('تم إرسال وصل تجريبي للطباعة (80mm)');
   };
 
   // Orders Actions
@@ -277,12 +352,12 @@ export default function AdminDashboard() {
           prev.map((o) => (String(o.id) === String(orderId) ? { ...o, status: newStatus } : o))
         );
         const statusMap: Record<string, string> = {
-          new: 'طلب جديد 🆕',
-          preparing: 'قيد التحضير 🍳',
-          completed: 'جاهز / تم التوصيل ✅',
-          cancelled: 'ملغى ❌',
+          new: 'جديد',
+          preparing: 'قيد التحضير',
+          completed: 'مكتمل',
+          cancelled: 'ملغى',
         };
-        toast.success(`تم تحديث الطلب: ${statusMap[newStatus] || newStatus}`);
+        toast.success(`تم تحديث حالة الطلب: ${statusMap[newStatus] || newStatus}`);
       } else {
         toast.error('تعذر تحديث حالة الطلب: ' + error.message);
       }
@@ -341,7 +416,7 @@ export default function AdminDashboard() {
         toast.error('تعذر إضافة الصنف: ' + error.message);
         throw error;
       }
-      toast.success('تمت إضافة الصنف بنجاح إلى المنيو');
+      toast.success('تمت إضافة الصنف بنجاح');
       await fetchMenuItems();
     } else {
       const { id, ...updates } = itemData;
@@ -363,7 +438,7 @@ export default function AdminDashboard() {
       if (error) {
         toast.error('تعذر حذف الصنف: ' + error.message);
       } else {
-        toast.success('تم حذف الصنف من المنيو');
+        toast.success('تم حذف الصنف');
         setMenuItems((prev) => prev.filter((i) => i.id !== itemId));
       }
     } catch (err: any) {
@@ -376,20 +451,17 @@ export default function AdminDashboard() {
     setMenuLoading(true);
     try {
       const defaultItems = [
-        // أحجام الأجنحة (wing_size)
         { id: 'wing_3', category: 'wing_size', name_ar: '3 قطع أجنحة', price: 350, image_url: '/images/wings-crispy-3.png', is_available: true, sort_order: 1 },
         { id: 'wing_6', category: 'wing_size', name_ar: '6 قطع أجنحة', price: 650, image_url: '/images/wings-crispy-6.png', is_available: true, sort_order: 2 },
         { id: 'wing_9', category: 'wing_size', name_ar: '9 قطع أجنحة', price: 950, image_url: '/images/wings-crispy-9.png', is_available: true, sort_order: 3 },
         { id: 'wing_12', category: 'wing_size', name_ar: '12 قطعة أجنحة', price: 1250, image_url: '/images/wings-crispy-12.png', is_available: true, sort_order: 4 },
         { id: 'wing_20', category: 'wing_size', name_ar: '20 قطعة أجنحة (دلو عائلي)', price: 1950, image_url: '/images/wings-crispy-20.png', is_available: true, sort_order: 5 },
 
-        // صوصات الأجنحة (coating_sauce)
         { id: 'sauce_crispy', category: 'coating_sauce', name_ar: 'كريسبي (بدون صوص)', price: 0, image_url: '/images/wings-crispy-6.png', is_available: true, sort_order: 10 },
         { id: 'sauce_algeria', category: 'coating_sauce', name_ar: 'الصوص الجزائرية', price: 0, image_url: '/images/wings-algeria-6.png', is_available: true, sort_order: 11 },
         { id: 'sauce_bbq', category: 'coating_sauce', name_ar: 'باربكيو', price: 0, image_url: '/images/wings-bbq-6.png', is_available: true, sort_order: 12 },
         { id: 'sauce_buffalo', category: 'coating_sauce', name_ar: 'بافالو', price: 0, image_url: '/images/wings-buffalo-6.png', is_available: true, sort_order: 13 },
 
-        // الصوصات الجانبية (dip)
         { id: 'dip_buffalo', category: 'dip', name_ar: 'بافالو', price: 30, image_url: '/images/dip-buffalo.png', is_available: true, sort_order: 20 },
         { id: 'dip_honey_mustard', category: 'dip', name_ar: 'هوني ماسترد', price: 30, image_url: '/images/dip-honey-mustard.png', is_available: true, sort_order: 21 },
         { id: 'dip_ranch', category: 'dip', name_ar: 'رانش', price: 30, image_url: '/images/dip-ranch.png', is_available: true, sort_order: 22 },
@@ -397,11 +469,9 @@ export default function AdminDashboard() {
         { id: 'dip_bbq', category: 'dip', name_ar: 'باربكيو', price: 30, image_url: '/images/dip-bbq.png', is_available: true, sort_order: 24 },
         { id: 'dip_ketchup', category: 'dip', name_ar: 'كاتشب', price: 30, image_url: '/images/dip-ketchup.png', is_available: true, sort_order: 25 },
 
-        // الإضافات (side)
         { id: 'side_fries', category: 'side', name_ar: 'بطاطا مقلية', price: 200, image_url: '/images/side-fries.png?v=2', is_available: true, sort_order: 30 },
         { id: 'side_coleslaw', category: 'side', name_ar: 'سلطة الكرنب', price: 220, image_url: '/images/side-coleslaw.png', is_available: true, sort_order: 31 },
 
-        // الوجبات الجاهزة (ready_box)
         { id: 'box_solo', category: 'ready_box', name_ar: 'سولو بوكس (SOLO BOX)', price: 850, image_url: '/images/wings-crispy-6.png', is_available: true, sort_order: 40 },
         { id: 'box_double', category: 'ready_box', name_ar: 'دابل بوكس (DOUBLE BOX)', price: 1450, image_url: '/images/wings-bbq-12.png', is_available: true, sort_order: 41 },
         { id: 'box_friends', category: 'ready_box', name_ar: 'فريندز بوكس (FRIENDS BOX)', price: 2150, image_url: '/images/wings-buffalo-12.png', is_available: true, sort_order: 42 },
@@ -410,9 +480,9 @@ export default function AdminDashboard() {
 
       const { error } = await supabase.from('menu_items').upsert(defaultItems, { onConflict: 'id' });
       if (error) {
-        toast.error('تعذر استيراد المنيو: ' + error.message);
+        toast.error('تعذر استيراد القائمة: ' + error.message);
       } else {
-        toast.success('تم استيراد قائمة الأصناف الافتراضية بنجاح');
+        toast.success('تم استيراد القائمة الافتراضية بنجاح');
         await fetchMenuItems();
       }
     } catch (err: any) {
@@ -447,7 +517,6 @@ export default function AdminDashboard() {
     const prevStatus = settings.is_open !== false;
     const nextStatus = !prevStatus;
 
-    // Optimistic local state update
     setSettings((s) => ({ ...s, is_open: nextStatus }));
 
     try {
@@ -463,10 +532,10 @@ export default function AdminDashboard() {
       } else {
         const msg = nextStatus ? 'المطعم مفتوح الآن لاستقبال الطلبات' : 'المطعم مغلق حالياً';
         setSettingsSavedMsg(msg);
-        toast.success(nextStatus ? 'تم فتح المطعم 🟢' : 'تم إغلاق المطعم 🔴');
+        toast.success(nextStatus ? 'تم فتح المطعم' : 'تم إغلاق المطعم');
         setTimeout(() => setSettingsSavedMsg(''), 3000);
       }
-    } catch (err: any) {
+    } catch {
       setSettings((s) => ({ ...s, is_open: prevStatus }));
       toast.error('فشل حفظ حالة المطعم');
     } finally {
@@ -490,8 +559,8 @@ export default function AdminDashboard() {
 
       if (!error) {
         setSettings(updated);
-        setSettingsSavedMsg('تم حفظ الإعدادات بنجاح!');
-        toast.success('تم حفظ إعدادات المتجر ونظام POS بنجاح');
+        setSettingsSavedMsg('تم حفظ الإعدادات بنجاح');
+        toast.success('تم حفظ إعدادات المتجر بنجاح');
         setTimeout(() => setSettingsSavedMsg(''), 3000);
       } else {
         toast.error('خطأ في حفظ الإعدادات: ' + error.message);
@@ -506,9 +575,9 @@ export default function AdminDashboard() {
       toast.error('يرجى كتابة توكن البوت ومعرف المحادثة أولاً');
       return;
     }
-    setTelegramTestMsg('جارٍ إرسال الرسالة التجريبية...');
+    setTelegramTestMsg('جارٍ الإرسال...');
     try {
-      const text = `🍗 تجربة تنبيهات مطعم WINGO! (المدية)\nاتصال سحابي ناجح بنظام الإشعارات الفورية للطلبات عبر التيليجرام.`;
+      const text = `تجربة تنبيهات مطعم WINGO! (المدية)\nاتصال ناجح بنظام الإشعارات الفورية للطلبات.`;
       const res = await fetch(
         `https://api.telegram.org/bot${settings.telegram_bot_token}/sendMessage`,
         {
@@ -522,10 +591,10 @@ export default function AdminDashboard() {
       );
       const data = await res.json();
       if (data.ok) {
-        setTelegramTestMsg('تم إرسال الرسالة التجريبية إلى تيليجرام بنجاح!');
-        toast.success('تم إرسال إشعار تجريبي إلى تيليجرام بنجاح');
+        setTelegramTestMsg('تم إرسال الرسالة التجريبية إلى تيليجرام بنجاح');
+        toast.success('تم إرسال إشعار تجريبي إلى تيليجرام');
       } else {
-        const errDesc = data.description || 'تأكد من صحة التوكن والـ Chat ID';
+        const errDesc = data.description || 'تأكد من صحة التوكن ومعرف المحادثة';
         setTelegramTestMsg('فشل الإرسال: ' + errDesc);
         toast.error('فشل الإرسال: ' + errDesc);
       }
@@ -535,139 +604,117 @@ export default function AdminDashboard() {
     }
   };
 
-  // Active Pending Orders Count
+  const newOrdersCount = orders.filter((o) => o.status === 'new').length;
   const activeOrdersCount = orders.filter(
     (o) => o.status === 'new' || o.status === 'preparing'
   ).length;
+  const isStoreOpen = settings.is_open !== false;
 
   // 1. Initial Loading Screen
   if (loading) {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center p-4 text-white font-['Cairo'] select-none"
+        className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 text-slate-900 font-['Cairo'] select-none"
       >
-        <div className="flex flex-col items-center gap-4">
-          <div className="relative flex items-center justify-center w-16 h-16 rounded-2xl bg-orange-600/10 border border-orange-500/20 shadow-xl shadow-orange-950/40">
-            <Flame className="w-8 h-8 text-orange-500 animate-pulse" />
-          </div>
-          <div className="flex items-center gap-2 text-zinc-300 font-bold text-base">
-            <RefreshCw className="w-4 h-4 text-orange-500 animate-spin" />
-            <span>جارٍ تحميل نظام العمليات WINGO! POS...</span>
-          </div>
+        <div className="flex flex-col items-center gap-3">
+          <RefreshCw strokeWidth={1.75} className="w-6 h-6 text-red-600 animate-spin" />
+          <div className="text-sm font-bold text-slate-700">جارٍ تحميل لوحة التحكم...</div>
         </div>
       </div>
     );
   }
 
-  // 2. Authentication Screen (Dark modern POS login card with Cairo typography)
+  // 2. Authentication Screen (Clean Commercial White Card on #F8FAFC)
   if (!session) {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-[#090C10] flex items-center justify-center p-4 font-['Cairo'] text-zinc-100 selection:bg-orange-600 selection:text-white"
-        style={{
-          overflowX: 'hidden',
-          maxWidth: '100vw',
-          width: '100%',
-          boxSizing: 'border-box',
-        }}
+        className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4 font-['Cairo'] text-slate-900 overflow-x-clip max-w-[100vw] w-full box-border"
       >
         <Toaster richColors position="top-center" dir="rtl" />
 
-        <div className="w-full max-w-md bg-zinc-900/90 border border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/80 backdrop-blur-xl relative overflow-hidden">
-          {/* Subtle Top Brand Accent Light */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1 bg-gradient-to-r from-transparent via-orange-500 to-transparent blur-sm" />
-
-          {/* Logo & Header */}
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-lg shadow-orange-600/30 mb-3">
-              <Flame className="w-9 h-9" />
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-red-600 text-white mb-3">
+              <UtensilsCrossed strokeWidth={1.75} className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl font-black text-white tracking-tight mb-1">
-              WINGO! <span className="text-orange-500 text-lg">POS</span>
+            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+              WINGO! <span className="text-slate-500 font-bold text-base">POS</span>
             </h1>
-            <p className="text-xs text-zinc-400 font-medium">
-              مركز العمليات وإدارة الطلبات الحية — المدية
+            <p className="text-xs text-slate-500 mt-1">
+              لوحة إدارة الطلبات والعمليات — المدية
             </p>
           </div>
 
-          {/* Alert Messages */}
           {authError && (
-            <div className="mb-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2.5 animate-fadeIn">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+            <div className="mb-4 p-3 rounded-lg bg-[#FEF2F2] border border-red-200 text-[#DC2626] text-xs flex items-center gap-2 font-medium">
+              <AlertCircle strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span className="leading-relaxed">{authError}</span>
             </div>
           )}
 
-          {authSuccessMsg && (
-            <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2.5 animate-fadeIn">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-              <span>{authSuccessMsg}</span>
-            </div>
-          )}
-
-          {/* Login Form */}
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-zinc-300 mb-1.5 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-zinc-400" />
-                <span>البريد الإلكتروني للوحة التحكم</span>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                <Mail strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400" />
+                <span>البريد الإلكتروني</span>
               </label>
               <input
                 type="email"
                 required
+                dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@wingo.dz"
-                className="w-full h-12 px-4 rounded-xl bg-zinc-950/80 border border-zinc-800 text-white text-base placeholder:text-zinc-600 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all font-sans"
+                className="w-full min-h-[44px] px-3.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-zinc-300 mb-1.5 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-zinc-400" />
+              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+                <Lock strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400" />
                 <span>كلمة المرور</span>
               </label>
               <input
                 type="password"
                 required
+                dir="ltr"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full h-12 px-4 rounded-xl bg-zinc-950/80 border border-zinc-800 text-white text-base placeholder:text-zinc-600 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all font-sans"
+                className="w-full min-h-[44px] px-3.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full h-12 mt-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-black text-sm tracking-wide shadow-lg shadow-orange-600/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[48px] mt-2 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               {authLoading ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>جارٍ التحقق من الحساب...</span>
+                  <RefreshCw strokeWidth={1.75} className="w-4 h-4 animate-spin" />
+                  <span>جارٍ التحقق...</span>
                 </>
               ) : (
                 <>
-                  <span>تسجيل الدخول إلى النظام</span>
-                  <ChevronLeft className="w-4 h-4" />
+                  <span>تسجيل الدخول</span>
+                  <ChevronLeft strokeWidth={1.75} className="w-4 h-4" />
                 </>
               )}
             </button>
           </form>
 
-          {/* Quick Storefront Link */}
-          <div className="mt-6 pt-5 border-t border-zinc-800/80 text-center">
+          <div className="mt-6 pt-4 border-t border-slate-100 text-center">
             <a
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-xs font-bold text-zinc-400 hover:text-orange-400 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors"
             >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>معاينة متجر الزبائن (WINGO! Menu)</span>
+              <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5" />
+              <span>معاينة المتجر</span>
             </a>
           </div>
         </div>
@@ -675,397 +722,375 @@ export default function AdminDashboard() {
     );
   }
 
-  // 3. Main Restaurant Operations Command Center Shell
+  const navItems: {
+    id: DashboardTab;
+    label: string;
+    mobileLabel: string;
+    icon: React.ComponentType<any>;
+    badge?: number;
+    urgent?: boolean;
+  }[] = [
+    {
+      id: 'orders',
+      label: 'الطلبات الحية',
+      mobileLabel: 'الطلبات',
+      icon: ShoppingBag,
+      badge: activeOrdersCount > 0 ? activeOrdersCount : undefined,
+      urgent: newOrdersCount > 0,
+    },
+    {
+      id: 'menu',
+      label: 'القائمة والأصناف',
+      mobileLabel: 'القائمة',
+      icon: Package,
+      badge: menuItems.length > 0 ? menuItems.length : undefined,
+    },
+    {
+      id: 'analytics',
+      label: 'الإحصائيات والمبيعات',
+      mobileLabel: 'الإحصائيات',
+      icon: TrendingUp,
+    },
+    {
+      id: 'settings',
+      label: 'الإعدادات',
+      mobileLabel: 'الإعدادات',
+      icon: Settings,
+    },
+  ];
+
+  // 3. Main Commercial POS Operations Shell
   return (
-    <div
-      dir="rtl"
-      className="min-h-screen bg-[#0B0F17] text-zinc-100 font-['Cairo'] flex flex-col lg:flex-row selection:bg-orange-600 selection:text-white"
-      style={{
-        overflowX: 'hidden',
-        maxWidth: '100vw',
-        width: '100%',
-        boxSizing: 'border-box',
+    <ReactLenis
+      ref={lenisRef}
+      root
+      options={{
+        autoRaf: false,
+        lerp: 0.1,
+        smoothWheel: true,
+        syncTouch: false,
       }}
     >
-      {/* Sonner Toaster Notifications */}
-      <Toaster richColors position="top-center" dir="rtl" />
-
-      {/* Hidden DOM Area for Fallback Thermal Receipt Printing */}
       <div
-        id="admin-thermal-print-area"
-        className="admin-thermal-print-area"
-        style={{ display: 'none' }}
-        dangerouslySetInnerHTML={{ __html: printReceiptHtml }}
-      />
-
-      {/* ======================================================== */}
-      {/* MOBILE TOP BAR (< 1024px)                                */}
-      {/* ======================================================== */}
-      <header className="lg:hidden sticky top-0 z-40 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800/80 px-4 py-2.5 flex items-center justify-between">
-        {/* Brand & Store Status */}
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-orange-600 flex items-center justify-center text-white shadow-md shadow-orange-600/30">
-            <Flame className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-black text-sm text-white">WINGO!</span>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">
-                POS
-              </span>
-            </div>
-            {/* Store Status Pill */}
-            <button
-              type="button"
-              onClick={handleToggleStoreStatus}
-              disabled={statusToggling}
-              className="flex items-center gap-1 text-[11px] font-bold text-zinc-400 hover:text-white transition-colors"
-            >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  settings.is_open !== false
-                    ? 'bg-emerald-500 shadow-sm shadow-emerald-500'
-                    : 'bg-red-500'
-                }`}
-              />
-              <span>{settings.is_open !== false ? 'مفتوح' : 'مغلق'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Quick Actions (Sound, RawBT, Preview, Logout) */}
-        <div className="flex items-center gap-1">
-          {/* Sound Toggle */}
-          <button
-            type="button"
-            onClick={() => handleToggleSound()}
-            title={soundChimeEnabled ? 'كتم صوت التنبيه' : 'تشغيل صوت التنبيه'}
-            className={`min-h-[44px] min-w-[44px] p-2 rounded-xl border flex items-center justify-center transition-all ${
-              soundChimeEnabled
-                ? 'bg-zinc-800/90 border-zinc-700 text-orange-400'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-500'
-            }`}
-          >
-            {soundChimeEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-          </button>
-
-          {/* RawBT Quick Toggle */}
-          <button
-            type="button"
-            onClick={() => handleToggleRawbt(!rawbtDirectPrint)}
-            title={rawbtDirectPrint ? 'طباعة مباشرة عبر RawBT مفعلة' : 'طباعة المتصفح مفعلة'}
-            className={`min-h-[44px] min-w-[44px] p-2 rounded-xl border flex items-center justify-center transition-all ${
-              rawbtDirectPrint
-                ? 'bg-emerald-950/60 border-emerald-600/50 text-emerald-400'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-500'
-            }`}
-          >
-            <Printer className="w-4 h-4" />
-          </button>
-
-          {/* Storefront Preview */}
-          <a
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="معاينة المتجر"
-            className="min-h-[44px] min-w-[44px] p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center transition-colors"
-          >
-            <ExternalLink className="w-4 h-4" />
-          </a>
-
-          {/* Logout */}
-          <button
-            type="button"
-            onClick={handleLogout}
-            title="تسجيل الخروج"
-            className="min-h-[44px] min-w-[44px] p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 flex items-center justify-center transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
-      </header>
-
-      {/* ======================================================== */}
-      {/* DESKTOP SIDEBAR (>= 1024px)                              */}
-      {/* ======================================================== */}
-      <aside
-        className={`hidden lg:flex flex-col shrink-0 bg-zinc-950 border-l border-zinc-800/80 transition-all duration-300 z-30 ${
-          isSidebarCollapsed ? 'w-20' : 'w-72'
-        }`}
+        dir="rtl"
+        className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-['Cairo'] flex flex-col lg:flex-row overflow-x-clip max-w-[100vw] w-full box-border selection:bg-red-600 selection:text-white"
       >
-        {/* Brand Header */}
-        <div className="p-4 border-b border-zinc-800/80 flex items-center justify-between">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-600 to-amber-600 flex items-center justify-center text-white shrink-0 shadow-lg shadow-orange-600/20">
-              <Flame className="w-6 h-6" />
+        {/* Sonner Toaster Notifications */}
+        <Toaster richColors position="top-center" dir="rtl" />
+
+        {/* Hidden DOM Area for Fallback Thermal Receipt Printing */}
+        <div
+          id="admin-thermal-print-area"
+          className="admin-thermal-print-area"
+          style={{ display: 'none' }}
+          dangerouslySetInnerHTML={{ __html: printReceiptHtml }}
+        />
+
+        {/* ======================================================== */}
+        {/* MOBILE / TABLET TOP BAR (< 1024px)                       */}
+        {/* ======================================================== */}
+        <header className="lg:hidden sticky top-0 z-40 bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-red-600 flex items-center justify-center text-white shrink-0">
+              <UtensilsCrossed strokeWidth={1.75} className="w-4 h-4" />
             </div>
-            {!isSidebarCollapsed && (
-              <div className="truncate">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-black text-base text-white">WINGO!</span>
-                  <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-orange-600/20 text-orange-400 border border-orange-500/30">
-                    POS
-                  </span>
-                </div>
-                <p className="text-[11px] text-zinc-400 font-medium truncate">
-                  مركز إدارة المطعم — المدية
-                </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-extrabold text-sm text-slate-900">WINGO!</span>
+                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                  POS
+                </span>
               </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 flex items-center justify-center transition-colors shrink-0"
-            title={isSidebarCollapsed ? 'توسيع القائمة' : 'طي القائمة'}
-          >
-            {isSidebarCollapsed ? (
-              <ChevronLeft className="w-4 h-4" />
-            ) : (
-              <ChevronRight className="w-4 h-4" />
-            )}
-          </button>
-        </div>
-
-        {/* Live Store Status Switch Banner */}
-        <div className="p-3 border-b border-zinc-800/80">
-          <div
-            className={`rounded-xl border p-3 flex items-center justify-between transition-colors ${
-              settings.is_open !== false
-                ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-300'
-                : 'bg-red-950/20 border-red-500/30 text-red-300'
-            }`}
-          >
-            <div className="flex items-center gap-2 truncate">
-              <span className="relative flex h-2.5 w-2.5 shrink-0">
-                {settings.is_open !== false && (
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                )}
+              <button
+                type="button"
+                onClick={handleToggleStoreStatus}
+                disabled={statusToggling}
+                className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 hover:text-slate-900"
+              >
                 <span
-                  className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                    settings.is_open !== false ? 'bg-emerald-500' : 'bg-red-500'
+                  className={`w-2 h-2 rounded-full ${
+                    isStoreOpen ? 'bg-emerald-600' : 'bg-red-600'
                   }`}
                 />
-              </span>
-              {!isSidebarCollapsed && (
-                <span className="text-xs font-bold truncate">
-                  {settings.is_open !== false ? 'المطعم مفتوح' : 'المطعم مغلق'}
-                </span>
-              )}
+                <span>{isStoreOpen ? 'المطعم مفتوح' : 'المطعم مغلق'}</span>
+              </button>
             </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleToggleSound()}
+              aria-label={soundChimeEnabled ? 'كتم صوت التنبيه' : 'تشغيل صوت التنبيه'}
+              title={soundChimeEnabled ? 'كتم صوت التنبيه' : 'تشغيل صوت التنبيه'}
+              className={`min-h-[44px] min-w-[44px] rounded-lg border flex items-center justify-center transition-colors ${
+                soundChimeEnabled
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  : 'bg-white border-slate-200 text-slate-500'
+              }`}
+            >
+              {soundChimeEnabled ? (
+                <Volume2 strokeWidth={1.75} className="w-4 h-4" />
+              ) : (
+                <VolumeX strokeWidth={1.75} className="w-4 h-4" />
+              )}
+            </button>
 
             <button
               type="button"
-              onClick={handleToggleStoreStatus}
-              disabled={statusToggling}
-              className={`text-[11px] font-bold px-2.5 py-1 rounded-lg transition-all ${
-                settings.is_open !== false
-                  ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300'
-                  : 'bg-red-500/20 hover:bg-red-500/30 text-red-300'
+              onClick={() => handleToggleRawbt(!rawbtDirectPrint)}
+              aria-label={rawbtDirectPrint ? 'الطباعة المباشرة RawBT مفعلة' : 'تفعيل طباعة RawBT'}
+              title={rawbtDirectPrint ? 'طباعة مباشرة عبر RawBT مفعلة' : 'طباعة المتصفح 80mm مفعلة'}
+              className={`min-h-[44px] min-w-[44px] rounded-lg border flex items-center justify-center transition-colors ${
+                rawbtDirectPrint
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  : 'bg-white border-slate-200 text-slate-600'
               }`}
             >
-              {statusToggling ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <span>{settings.is_open !== false ? 'إغلاق' : 'فتح'}</span>
-              )}
+              <Printer strokeWidth={1.75} className="w-4 h-4" />
             </button>
-          </div>
-        </div>
 
-        {/* Primary Navigation Tabs */}
-        <nav className="p-3 space-y-1.5 flex-1 overflow-y-auto">
-          {/* Tab 1: Live Orders */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('orders')}
-            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-bold text-xs transition-all ${
-              activeTab === 'orders'
-                ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/30'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/80'
-            }`}
-          >
-            <ShoppingBag className="w-4 h-4 shrink-0" />
-            {!isSidebarCollapsed && (
-              <span className="flex-1 text-right truncate">الطلبات الحية</span>
-            )}
-            {activeOrdersCount > 0 && (
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
-                  activeTab === 'orders'
-                    ? 'bg-white text-orange-600'
-                    : 'bg-orange-500 text-white animate-pulse'
-                }`}
-              >
-                {activeOrdersCount}
-              </span>
-            )}
-          </button>
-
-          {/* Tab 2: Menu Manager */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('menu')}
-            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-bold text-xs transition-all ${
-              activeTab === 'menu'
-                ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/30'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/80'
-            }`}
-          >
-            <Package className="w-4 h-4 shrink-0" />
-            {!isSidebarCollapsed && (
-              <span className="flex-1 text-right truncate">إدارة القائمة والمنيو</span>
-            )}
-            {!isSidebarCollapsed && menuItems.length > 0 && (
-              <span className="text-[10px] text-zinc-500 font-bold shrink-0">
-                {menuItems.length}
-              </span>
-            )}
-          </button>
-
-          {/* Tab 3: Sales Analytics */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('analytics')}
-            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-bold text-xs transition-all ${
-              activeTab === 'analytics'
-                ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/30'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/80'
-            }`}
-          >
-            <TrendingUp className="w-4 h-4 shrink-0" />
-            {!isSidebarCollapsed && (
-              <span className="flex-1 text-right truncate">الإحصائيات والأداء</span>
-            )}
-          </button>
-
-          {/* Tab 4: Store Settings */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('settings')}
-            className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl font-bold text-xs transition-all ${
-              activeTab === 'settings'
-                ? 'bg-orange-600 text-white shadow-lg shadow-orange-600/30'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/80'
-            }`}
-          >
-            <Settings className="w-4 h-4 shrink-0" />
-            {!isSidebarCollapsed && (
-              <span className="flex-1 text-right truncate">الإعدادات والطباعة</span>
-            )}
-          </button>
-
-          {/* Quick Hardware & Sound Controls */}
-          {!isSidebarCollapsed && (
-            <div className="pt-4 mt-4 border-t border-zinc-900 space-y-2">
-              <div className="text-[10px] font-bold text-zinc-500 uppercase px-2">
-                أجهزة الكاشير والتنبيهات
-              </div>
-
-              {/* Sound Toggle */}
-              <button
-                type="button"
-                onClick={() => handleToggleSound()}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-900/70 hover:bg-zinc-900 text-zinc-300 text-xs font-bold transition-all"
-              >
-                <div className="flex items-center gap-2">
-                  {soundChimeEnabled ? (
-                    <Volume2 className="w-4 h-4 text-orange-400" />
-                  ) : (
-                    <VolumeX className="w-4 h-4 text-zinc-500" />
-                  )}
-                  <span>صوت التنبيه للطلبات</span>
-                </div>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded ${
-                    soundChimeEnabled ? 'bg-orange-500/20 text-orange-400' : 'bg-zinc-800 text-zinc-500'
-                  }`}
-                >
-                  {soundChimeEnabled ? 'مفعّل' : 'مكتوم'}
-                </span>
-              </button>
-
-              {/* RawBT Toggle */}
-              <button
-                type="button"
-                onClick={() => handleToggleRawbt(!rawbtDirectPrint)}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-900/70 hover:bg-zinc-900 text-zinc-300 text-xs font-bold transition-all"
-              >
-                <div className="flex items-center gap-2">
-                  <Printer
-                    className={`w-4 h-4 ${rawbtDirectPrint ? 'text-emerald-400' : 'text-zinc-500'}`}
-                  />
-                  <span>طباعة مباشرة (RawBT)</span>
-                </div>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded ${
-                    rawbtDirectPrint ? 'bg-emerald-500/20 text-emerald-400' : 'bg-zinc-800 text-zinc-500'
-                  }`}
-                >
-                  {rawbtDirectPrint ? 'مفعّلة' : 'معطلة'}
-                </span>
-              </button>
-
-              {/* Storefront Link */}
-              <a
-                href="/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-900/70 hover:bg-zinc-900 text-zinc-300 text-xs font-bold transition-all"
-              >
-                <div className="flex items-center gap-2">
-                  <ExternalLink className="w-4 h-4 text-zinc-400" />
-                  <span>معاينة متجر الزبائن</span>
-                </div>
-              </a>
-            </div>
-          )}
-        </nav>
-
-        {/* Cashier / Admin Profile Footer */}
-        <div className="p-3 border-t border-zinc-800/80 bg-zinc-950/60">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-300 shrink-0">
-                <User className="w-4 h-4" />
-              </div>
-              {!isSidebarCollapsed && (
-                <div className="truncate">
-                  <p className="text-xs font-bold text-white truncate">
-                    {session.user?.email || 'admin@wingo.dz'}
-                  </p>
-                  <p className="text-[10px] text-zinc-400">مسؤول النظام (Admin POS)</p>
-                </div>
-              )}
-            </div>
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="معاينة المتجر"
+              title="معاينة المتجر"
+              className="min-h-[44px] min-w-[44px] rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors"
+            >
+              <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
+            </a>
 
             <button
               type="button"
               onClick={handleLogout}
-              className="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-red-950 hover:text-red-400 text-zinc-400 flex items-center justify-center transition-colors shrink-0"
+              aria-label="تسجيل الخروج"
               title="تسجيل الخروج"
+              className="min-h-[44px] min-w-[44px] rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-red-600 flex items-center justify-center transition-colors"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut strokeWidth={1.75} className="w-4 h-4" />
             </button>
           </div>
-        </div>
-      </aside>
+        </header>
 
-      {/* ======================================================== */}
-      {/* MAIN CONTENT AREA                                        */}
-      {/* ======================================================== */}
-      <main className="flex-1 min-w-0 min-h-screen overflow-y-auto pb-24 lg:pb-8 p-3 sm:p-5 lg:p-7">
-        <AnimatePresence mode="wait">
-          {activeTab === 'orders' && (
-            <motion.div
-              key="orders-center"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
+        {/* ======================================================== */}
+        {/* DESKTOP COLLAPSIBLE SIDEBAR (>= 1024px)                  */}
+        {/* ======================================================== */}
+        <aside
+          className={`hidden lg:flex flex-col shrink-0 bg-white border-l border-slate-200 transition-all duration-200 z-30 sticky top-0 h-screen ${
+            isSidebarCollapsed ? 'w-20' : 'w-64'
+          }`}
+        >
+          {/* Brand Header */}
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-9 h-9 rounded-lg bg-red-600 flex items-center justify-center text-white shrink-0">
+                <UtensilsCrossed strokeWidth={1.75} className="w-5 h-5" />
+              </div>
+              {!isSidebarCollapsed && (
+                <div className="truncate">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-extrabold text-base text-slate-900">WINGO!</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                      POS
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 truncate">إدارة المطعم — المدية</p>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+              aria-label={isSidebarCollapsed ? 'توسيع القائمة' : 'طي القائمة'}
+              className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center transition-colors shrink-0"
+              title={isSidebarCollapsed ? 'توسيع القائمة' : 'طي القائمة'}
             >
+              {isSidebarCollapsed ? (
+                <ChevronLeft strokeWidth={1.75} className="w-4 h-4" />
+              ) : (
+                <ChevronRight strokeWidth={1.75} className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+
+          {/* Store Status Toggle Banner */}
+          <div className="p-3 border-b border-slate-200">
+            <div
+              className={`rounded-lg border p-2.5 flex items-center justify-between gap-2 transition-colors ${
+                isStoreOpen
+                  ? 'bg-[#ECFDF5] border-emerald-200 text-[#047857]'
+                  : 'bg-[#FEF2F2] border-red-200 text-[#DC2626]'
+              }`}
+            >
+              <div className="flex items-center gap-2 truncate">
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    isStoreOpen ? 'bg-emerald-600' : 'bg-red-600'
+                  }`}
+                />
+                {!isSidebarCollapsed && (
+                  <span className="text-xs font-bold truncate">
+                    {isStoreOpen ? 'المطعم مفتوح' : 'المطعم مغلق'}
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleToggleStoreStatus}
+                disabled={statusToggling}
+                className="text-[11px] font-bold px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-800 hover:bg-slate-50 transition-colors shrink-0"
+              >
+                {statusToggling ? '...' : isStoreOpen ? 'إغلاق' : 'فتح'}
+              </button>
+            </div>
+          </div>
+
+          {/* Primary Navigation */}
+          <nav data-lenis-prevent className="p-3 space-y-1 flex-1 overflow-y-auto overscroll-contain">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-colors ${
+                    isActive
+                      ? 'bg-red-600 text-white'
+                      : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+                  {!isSidebarCollapsed && (
+                    <span className="flex-1 text-right truncate">{item.label}</span>
+                  )}
+                  {!isSidebarCollapsed && item.badge !== undefined && (
+                    <span
+                      className={`tabular-nums px-2 py-0.5 rounded-md text-[11px] font-extrabold shrink-0 ${
+                        isActive
+                          ? 'bg-red-700 text-white'
+                          : item.urgent
+                          ? 'bg-red-50 text-red-600 border border-red-200'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            {!isSidebarCollapsed && (
+              <div className="pt-4 mt-4 border-t border-slate-200 space-y-1.5">
+                <div className="text-[11px] font-bold text-slate-400 px-2 pb-1">
+                  أدوات الكاشير
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleSound()}
+                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    {soundChimeEnabled ? (
+                      <Volume2 strokeWidth={1.75} className="w-4 h-4 text-emerald-700" />
+                    ) : (
+                      <VolumeX strokeWidth={1.75} className="w-4 h-4 text-slate-400" />
+                    )}
+                    <span>صوت الطلبات</span>
+                  </div>
+                  <span
+                    className={`text-[11px] px-2 py-0.5 rounded ${
+                      soundChimeEnabled
+                        ? 'bg-[#ECFDF5] text-[#047857]'
+                        : 'bg-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {soundChimeEnabled ? 'نشط' : 'مكتوم'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleRawbt(!rawbtDirectPrint)}
+                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <Printer
+                      strokeWidth={1.75}
+                      className={`w-4 h-4 ${
+                        rawbtDirectPrint ? 'text-emerald-700' : 'text-slate-400'
+                      }`}
+                    />
+                    <span>RawBT (أندرويد)</span>
+                  </div>
+                  <span
+                    className={`text-[11px] px-2 py-0.5 rounded ${
+                      rawbtDirectPrint
+                        ? 'bg-[#ECFDF5] text-[#047857]'
+                        : 'bg-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {rawbtDirectPrint ? 'مفعّل' : 'معطل'}
+                  </span>
+                </button>
+
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+                    <span>معاينة المتجر</span>
+                  </div>
+                </a>
+              </div>
+            )}
+          </nav>
+
+          {/* Cashier Profile Footer */}
+          <div className="p-3 border-t border-slate-200 bg-slate-50">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 overflow-hidden">
+                <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
+                  <User strokeWidth={1.75} className="w-4 h-4" />
+                </div>
+                {!isSidebarCollapsed && (
+                  <div className="truncate">
+                    <p className="text-xs font-bold text-slate-900 truncate">
+                      {session.user?.email || 'admin@wingo.dz'}
+                    </p>
+                    <p className="text-[11px] text-slate-500">مدير النظام</p>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="تسجيل الخروج"
+                title="تسجيل الخروج"
+                className="min-h-[36px] min-w-[36px] rounded-lg bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-500 hover:text-red-600 flex items-center justify-center transition-colors shrink-0"
+              >
+                <LogOut strokeWidth={1.75} className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* ======================================================== */}
+        {/* MAIN WORKSPACE                                           */}
+        {/* ======================================================== */}
+        <main className="flex-1 min-w-0 min-h-screen pb-24 lg:pb-8 p-3 sm:p-5 lg:p-6">
+          <div ref={tabPanelRef} className="max-w-7xl mx-auto">
+            {activeTab === 'orders' && (
               <LiveOrdersCenter
                 orders={orders}
                 menuItems={menuItems}
@@ -1074,19 +1099,13 @@ export default function AdminDashboard() {
                 onPrintOrder={handlePrintOrder}
                 isSoundMuted={!soundChimeEnabled}
                 onToggleSound={() => handleToggleSound()}
+                autoPrintOnAccept={autoPrintOnAccept}
+                onToggleAutoPrint={() => handleToggleAutoPrint()}
                 onRefresh={fetchOrders}
               />
-            </motion.div>
-          )}
+            )}
 
-          {activeTab === 'menu' && (
-            <motion.div
-              key="menu-manager"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-            >
+            {activeTab === 'menu' && (
               <MenuManager
                 menuItems={menuItems}
                 loading={menuLoading}
@@ -1095,29 +1114,13 @@ export default function AdminDashboard() {
                 onDeleteItem={handleDeleteItem}
                 onSeedMenu={handleSeedMenu}
               />
-            </motion.div>
-          )}
+            )}
 
-          {activeTab === 'analytics' && (
-            <motion.div
-              key="sales-analytics"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-            >
+            {activeTab === 'analytics' && (
               <SalesAnalytics orders={orders} menuItems={menuItems} />
-            </motion.div>
-          )}
+            )}
 
-          {activeTab === 'settings' && (
-            <motion.div
-              key="store-settings"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-            >
+            {activeTab === 'settings' && (
               <StoreSettings
                 settings={settings}
                 onSaveSettings={handleSaveSettings}
@@ -1128,87 +1131,50 @@ export default function AdminDashboard() {
                 onToggleRawbt={handleToggleRawbt}
                 soundChimeEnabled={soundChimeEnabled}
                 onToggleSoundChime={handleToggleSound}
+                autoPrintOnAccept={autoPrintOnAccept}
+                onToggleAutoPrint={handleToggleAutoPrint}
                 loading={settingsLoading}
                 statusToggling={statusToggling}
                 savedMessage={settingsSavedMsg}
                 telegramTestMessage={telegramTestMsg}
               />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </main>
-
-      {/* ======================================================== */}
-      {/* MOBILE BOTTOM NAVIGATION BAR (< 1024px)                  */}
-      {/* ======================================================== */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-lg border-t border-zinc-800/80 px-2 py-1.5 flex items-center justify-around safe-bottom">
-        {/* Tab 1: Live Orders */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('orders')}
-          className={`flex-1 min-h-[48px] py-1 flex flex-col items-center justify-center gap-1 rounded-xl transition-all relative ${
-            activeTab === 'orders' ? 'text-orange-500' : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <div className="relative">
-            <ShoppingBag className="w-5 h-5" />
-            {activeOrdersCount > 0 && (
-              <span className="absolute -top-1.5 -right-2.5 px-1.5 py-0.2 rounded-full text-[9px] font-black bg-orange-600 text-white animate-pulse">
-                {activeOrdersCount}
-              </span>
             )}
           </div>
-          <span className="text-[11px] font-bold">الطلبات</span>
-          {activeTab === 'orders' && (
-            <span className="w-1.5 h-1.5 rounded-full bg-orange-500 absolute bottom-0.5" />
-          )}
-        </button>
+        </main>
 
-        {/* Tab 2: Menu */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('menu')}
-          className={`flex-1 min-h-[48px] py-1 flex flex-col items-center justify-center gap-1 rounded-xl transition-all relative ${
-            activeTab === 'menu' ? 'text-orange-500' : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <Package className="w-5 h-5" />
-          <span className="text-[11px] font-bold">القائمة</span>
-          {activeTab === 'menu' && (
-            <span className="w-1.5 h-1.5 rounded-full bg-orange-500 absolute bottom-0.5" />
-          )}
-        </button>
-
-        {/* Tab 3: Analytics */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('analytics')}
-          className={`flex-1 min-h-[48px] py-1 flex flex-col items-center justify-center gap-1 rounded-xl transition-all relative ${
-            activeTab === 'analytics' ? 'text-orange-500' : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <TrendingUp className="w-5 h-5" />
-          <span className="text-[11px] font-bold">الإحصائيات</span>
-          {activeTab === 'analytics' && (
-            <span className="w-1.5 h-1.5 rounded-full bg-orange-500 absolute bottom-0.5" />
-          )}
-        </button>
-
-        {/* Tab 4: Settings */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('settings')}
-          className={`flex-1 min-h-[48px] py-1 flex flex-col items-center justify-center gap-1 rounded-xl transition-all relative ${
-            activeTab === 'settings' ? 'text-orange-500' : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <Settings className="w-5 h-5" />
-          <span className="text-[11px] font-bold">الإعدادات</span>
-          {activeTab === 'settings' && (
-            <span className="w-1.5 h-1.5 rounded-full bg-orange-500 absolute bottom-0.5" />
-          )}
-        </button>
-      </nav>
-    </div>
+        {/* ======================================================== */}
+        {/* MOBILE / TABLET BOTTOM NAVIGATION BAR (< 1024px)         */}
+        {/* ======================================================== */}
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around safe-bottom">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`flex-1 min-h-[48px] py-1 flex flex-col items-center justify-center gap-1 rounded-lg transition-colors relative ${
+                  isActive ? 'text-red-600' : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <div className="relative">
+                  <Icon strokeWidth={1.75} className="w-5 h-5" />
+                  {item.id === 'orders' && activeOrdersCount > 0 && (
+                    <span className="tabular-nums absolute -top-1.5 -right-2.5 px-1.5 py-0.5 leading-none rounded-full text-[10px] font-extrabold bg-red-600 text-white">
+                      {activeOrdersCount}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[11px] font-bold">{item.mobileLabel}</span>
+                {isActive && (
+                  <span className="w-5 h-0.5 rounded-full bg-red-600 absolute bottom-0.5" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+    </ReactLenis>
   );
 }

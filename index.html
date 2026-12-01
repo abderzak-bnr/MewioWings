@@ -2939,6 +2939,8 @@
   <script>
     if (window.location.pathname.startsWith('/admin')) {
       document.documentElement.classList.add('is-admin-route');
+      var themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', '#F8FAFC');
     }
   </script>
   <style>
@@ -2947,11 +2949,13 @@
       height: auto !important;
       min-height: 100vh !important;
       overflow-y: auto !important;
-      overflow-x: hidden !important;
+      overflow-x: clip !important;
       max-width: 100vw !important;
       width: 100% !important;
-      background-color: #14100E !important;
-      background: #14100E !important;
+      background-color: #F8FAFC !important;
+      background: #F8FAFC !important;
+      color: #0F172A !important;
+      scroll-behavior: auto !important;
       overscroll-behavior-y: auto !important;
       box-sizing: border-box !important;
     }
@@ -2962,7 +2966,7 @@
       display: block !important;
       width: 100% !important;
       max-width: 100vw !important;
-      overflow-x: hidden !important;
+      overflow-x: clip !important;
       box-sizing: border-box !important;
     }
 
@@ -2971,7 +2975,7 @@
         size: 80mm auto;
         margin: 0;
       }
-      html, body, html.is-admin-route, html.is-admin-route body {
+      html, body, html.is-admin-route, html.is-admin-route body, html.lenis, html.lenis body, .lenis.lenis-smooth {
         width: 80mm !important;
         max-width: 80mm !important;
         min-width: 80mm !important;
@@ -2981,6 +2985,8 @@
         color: #000000 !important;
         overflow: visible !important;
         height: auto !important;
+        transform: none !important;
+        position: static !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
@@ -3537,7 +3543,7 @@
   </div><!-- /customer-storefront -->
 
   <!-- Admin Dashboard React Root -->
-  <div id="admin-root" style="display: none; width: 100%; max-width: 100vw; overflow-x: hidden; box-sizing: border-box; min-height: 100vh;"></div>
+  <div id="admin-root" style="display: none; width: 100%; max-width: 100vw; overflow-x: clip; box-sizing: border-box; min-height: 100vh;"></div>
 
   <!-- ==========================================================
        CENTRALIZED CONFIG & JAVASCRIPT LOGIC

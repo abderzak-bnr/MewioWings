@@ -1,14 +1,13 @@
 // src/admin/components/LiveOrdersCenter.tsx
-// Module 1: Live Orders Command Center for WINGO! POS
+// Module 1: Live Orders Command Center (POS / KDS Style, Arabic RTL)
 
-import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useLenis } from 'lenis/react';
 import {
   Search,
   Clock,
   Phone,
   MapPin,
-  MessageCircle,
   CheckCircle2,
   XCircle,
   AlertCircle,
@@ -19,10 +18,11 @@ import {
   ShoppingBag,
   ChefHat,
   Truck,
-  ArrowRight,
+  Store,
   User,
-  Filter,
+  X,
 } from 'lucide-react';
+import { gsap, useGSAP, Flip } from '../../lib/gsap';
 import { resolveAdminItemName } from '../receiptPrinterHelper';
 
 export interface LiveOrdersCenterProps {
@@ -33,28 +33,42 @@ export interface LiveOrdersCenterProps {
   onPrintOrder: (order: any) => void;
   isSoundMuted?: boolean;
   onToggleSound?: () => void;
+  autoPrintOnAccept?: boolean;
+  onToggleAutoPrint?: () => void;
   onRefresh?: () => void;
 }
+
+type PipelineFilter = 'new' | 'preparing' | 'completed' | 'all';
 
 function getRelativeTimeArabic(dateStr: string): string {
   try {
     const diff = Math.max(0, Date.now() - new Date(dateStr).getTime());
     const mins = Math.floor(diff / 60000);
     if (mins < 1) return 'الآن';
-    if (mins === 1) return 'منذ دقيقة واحدة';
-    if (mins === 2) return 'منذ دقيقتين';
-    if (mins <= 10) return `منذ ${mins} دقائق`;
-    if (mins < 60) return `منذ ${mins} دقيقة`;
+    if (mins === 1) return 'منذ 1 د';
+    if (mins < 60) return `منذ ${mins} د`;
     const hours = Math.floor(mins / 60);
-    if (hours === 1) return 'منذ ساعة واحدة';
-    if (hours === 2) return 'منذ ساعتين';
-    if (hours <= 10) return `منذ ${hours} ساعات`;
-    if (hours < 24) return `منذ ${hours} ساعة`;
+    if (hours < 24) return `منذ ${hours} س`;
     const days = Math.floor(hours / 24);
-    return `منذ ${days} يوم`;
+    return `منذ ${days} ي`;
   } catch {
     return '';
   }
+}
+
+function getOrderTypeInfo(order: any): { isDelivery: boolean; label: string } {
+  const addr = String(order.customer_address || '').trim();
+  const explicitType = String(order.order_type || order.delivery_type || '').toLowerCase();
+  const fee = Number(order.delivery_fee || 0);
+
+  if (
+    explicitType === 'pickup' ||
+    explicitType === 'takeaway' ||
+    (fee === 0 && (addr === '' || addr.includes('استلام') || addr.includes('المطعم')))
+  ) {
+    return { isDelivery: false, label: 'استلام' };
+  }
+  return { isDelivery: true, label: 'توصيل' };
 }
 
 export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
@@ -65,28 +79,45 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
   onPrintOrder,
   isSoundMuted = false,
   onToggleSound,
+  autoPrintOnAccept = false,
+  onToggleAutoPrint,
   onRefresh,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [activePipelineTab, setActivePipelineTab] = useState<'all' | 'new' | 'preparing' | 'completed' | 'cancelled'>('all');
+  const [activePipelineTab, setActivePipelineTab] = useState<PipelineFilter>('all');
   const [cancelModalOrder, setCancelModalOrder] = useState<any | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState<Record<string | number, boolean>>({});
 
-  // Real-time Counts by Status
+  const boardRef = useRef<HTMLDivElement>(null);
+  const flipStateRef = useRef<Flip.FlipState | null>(null);
+  const prevTopOrderIdRef = useRef<string | number | null>(orders[0]?.id ?? null);
+  const lenis = useLenis();
+
+  // Pause Lenis background scroll while modal is open
+  useEffect(() => {
+    if (cancelModalOrder) {
+      lenis?.stop();
+    } else {
+      lenis?.start();
+    }
+    return () => {
+      lenis?.start();
+    };
+  }, [cancelModalOrder, lenis]);
+
+  // Real-time Counts by Operational Stage
   const counts = useMemo(() => {
     const res = {
       all: orders.length,
       new: 0,
       preparing: 0,
       completed: 0,
-      cancelled: 0,
     };
 
     orders.forEach((o) => {
       if (o.status === 'new') res.new++;
       else if (o.status === 'preparing') res.preparing++;
-      else if (o.status === 'delivering' || o.status === 'completed') res.completed++;
-      else if (o.status === 'cancelled') res.cancelled++;
+      else if (o.status === 'completed' || o.status === 'delivering') res.completed++;
     });
 
     return res;
@@ -95,48 +126,148 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
   // Filtered & Searched Orders
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
-      // Pipeline filter
       if (activePipelineTab === 'new' && order.status !== 'new') return false;
       if (activePipelineTab === 'preparing' && order.status !== 'preparing') return false;
       if (
         activePipelineTab === 'completed' &&
-        order.status !== 'delivering' &&
-        order.status !== 'completed'
-      )
+        order.status !== 'completed' &&
+        order.status !== 'delivering'
+      ) {
         return false;
-      if (activePipelineTab === 'cancelled' && order.status !== 'cancelled') return false;
+      }
 
-      // Search filter
       if (searchQuery.trim()) {
         const query = searchQuery.trim().toLowerCase();
         const numMatch = String(order.order_number || order.id || '').toLowerCase().includes(query);
         const nameMatch = String(order.customer_name || '').toLowerCase().includes(query);
-        const phoneMatch = String(order.customer_phone || '').replace(/\s+/g, '').includes(query.replace(/\s+/g, ''));
-        const addressMatch = String(order.customer_address || '').toLowerCase().includes(query);
-        if (!numMatch && !nameMatch && !phoneMatch && !addressMatch) return false;
+        const phoneMatch = String(order.customer_phone || '')
+          .replace(/\s+/g, '')
+          .includes(query.replace(/\s+/g, ''));
+        if (!numMatch && !nameMatch && !phoneMatch) return false;
       }
 
       return true;
     });
   }, [orders, activePipelineTab, searchQuery]);
 
-  const handleStatusProgression = async (order: any) => {
-    const orderId = order.id;
-    let nextStatus = '';
+  const { contextSafe } = useGSAP({ scope: boardRef });
 
-    if (order.status === 'new') {
-      nextStatus = 'preparing';
-    } else if (order.status === 'preparing') {
-      nextStatus = 'delivering';
-    } else if (order.status === 'delivering') {
-      nextStatus = 'completed';
-    } else {
-      return;
+  // Capture Flip state before switching pipeline filter
+  const handleSelectFilter = (nextTab: PipelineFilter) => {
+    if (nextTab === activePipelineTab) return;
+    if (boardRef.current) {
+      const cards = boardRef.current.querySelectorAll('.order-ticket-card');
+      if (cards.length > 0) {
+        flipStateRef.current = Flip.getState(cards);
+      }
+    }
+    setActivePipelineTab(nextTab);
+  };
+
+  // Animate Flip transitions when filtering or new orders enter
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(
+        {
+          reduceMotion: '(prefers-reduced-motion: reduce)',
+        },
+        (context) => {
+          const { reduceMotion } = context.conditions || {};
+          const cards = boardRef.current?.querySelectorAll('.order-ticket-card');
+
+          if (reduceMotion) {
+            flipStateRef.current = null;
+            if (cards && cards.length > 0) {
+              gsap.set(cards, { autoAlpha: 1, clearProps: 'transform' });
+            }
+            return;
+          }
+
+          if (flipStateRef.current && cards && cards.length > 0) {
+            Flip.from(flipStateRef.current, {
+              targets: cards,
+              duration: 0.25,
+              ease: 'power3.out',
+              stagger: 0.02,
+              simple: true,
+              onEnter: (elements) =>
+                gsap.fromTo(
+                  elements,
+                  { autoAlpha: 0, y: 12 },
+                  {
+                    autoAlpha: 1,
+                    y: 0,
+                    duration: 0.25,
+                    ease: 'power3.out',
+                    stagger: 0.02,
+                    clearProps: 'transform,opacity,visibility',
+                  }
+                ),
+            });
+            flipStateRef.current = null;
+          } else if (orders[0]?.id && orders[0].id !== prevTopOrderIdRef.current) {
+            const newCard = boardRef.current?.querySelector(
+              `.order-ticket-card[data-order-id="${orders[0].id}"]`
+            );
+            if (newCard) {
+              gsap.fromTo(
+                newCard,
+                { autoAlpha: 0, y: -14, scale: 0.98 },
+                {
+                  autoAlpha: 1,
+                  y: 0,
+                  scale: 1,
+                  duration: 0.25,
+                  ease: 'power3.out',
+                  clearProps: 'transform,opacity,visibility',
+                }
+              );
+            }
+          }
+
+          prevTopOrderIdRef.current = orders[0]?.id ?? null;
+        }
+      );
+
+      return () => mm.revert();
+    },
+    { scope: boardRef, dependencies: [activePipelineTab, filteredOrders.length, orders[0]?.id] }
+  );
+
+  // Tactile micro-feedback on action buttons
+  const animateButtonPress = contextSafe((target: HTMLElement | null) => {
+    if (!target) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    gsap.fromTo(
+      target,
+      { scale: 0.96 },
+      { scale: 1, duration: 0.2, ease: 'power3.out', clearProps: 'transform' }
+    );
+  });
+
+  const handleStatusProgression = async (
+    order: any,
+    nextStatus: 'preparing' | 'completed',
+    btnEl?: HTMLElement | null
+  ) => {
+    animateButtonPress(btnEl || null);
+    const orderId = order.id;
+
+    if (boardRef.current) {
+      const cards = boardRef.current.querySelectorAll('.order-ticket-card');
+      if (cards.length > 0) {
+        flipStateRef.current = Flip.getState(cards);
+      }
     }
 
     setIsUpdatingStatus((prev) => ({ ...prev, [orderId]: true }));
     try {
       await onUpdateOrderStatus(orderId, nextStatus);
+      // Fast cashier workflow: auto-print thermal receipt on accepting a new order
+      if (order.status === 'new' && nextStatus === 'preparing' && autoPrintOnAccept) {
+        onPrintOrder(order);
+      }
     } finally {
       setIsUpdatingStatus((prev) => ({ ...prev, [orderId]: false }));
     }
@@ -154,45 +285,91 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
     }
   };
 
+  const pipelineStages: {
+    id: PipelineFilter;
+    label: string;
+    count: number;
+    hasPulse?: boolean;
+  }[] = [
+    { id: 'new', label: 'طلبات جديدة', count: counts.new, hasPulse: counts.new > 0 },
+    { id: 'preparing', label: 'قيد التحضير', count: counts.preparing },
+    { id: 'completed', label: 'مكتملة / الأرشيف', count: counts.completed },
+  ];
+
   return (
-    <div className="w-full space-y-4" dir="rtl">
-      {/* Top Search & Actions Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-zinc-900/90 border border-zinc-800/80 p-3 sm:p-4 rounded-2xl shadow-lg backdrop-blur-md">
-        {/* Search Bar */}
-        <div className="relative flex-1">
-          <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+    <div ref={boardRef} className="w-full space-y-4" dir="rtl">
+      {/* Top Toolbar: Search + Auto-print + Audio + Refresh */}
+      <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        {/* Instant Search */}
+        <div className="relative flex-1 min-w-0">
+          <Search
+            strokeWidth={1.75}
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"
+          />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="بحث برقم الطلب، اسم الزبون، أو رقم الهاتف..."
-            className="w-full h-11 pr-10 pl-9 rounded-xl bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 text-sm focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all font-cairo"
+            placeholder="بحث برقم الطلب # أو رقم الهاتف أو الاسم..."
+            className="w-full min-h-[44px] pr-10 pl-9 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-colors"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white text-xs bg-zinc-800 rounded-full w-5 h-5 flex items-center justify-center transition-colors"
+              aria-label="مسح البحث"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition-colors"
             >
-              ✕
+              <X strokeWidth={1.75} className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Quick Utility Actions */}
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        {/* Fast Cashier Utility Controls */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {onToggleAutoPrint && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoPrintOnAccept}
+              onClick={onToggleAutoPrint}
+              className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-bold flex items-center gap-2 transition-colors ${
+                autoPrintOnAccept
+                  ? 'bg-red-50 border-red-200 text-red-700'
+                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+              <span>طباعة تلقائية عند القبول</span>
+              <span
+                className={`w-8 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                  autoPrintOnAccept ? 'bg-red-600 justify-start' : 'bg-slate-300 justify-end'
+                }`}
+              >
+                <span className="w-4 h-4 rounded-full bg-white block" />
+              </span>
+            </button>
+          )}
+
           {onToggleSound && (
             <button
               type="button"
               onClick={onToggleSound}
-              title={isSoundMuted ? 'تشغيل صوت الطلبات' : 'كتم صوت الطلبات'}
-              className={`h-11 px-3.5 rounded-xl border flex items-center gap-2 text-xs font-bold transition-all ${
+              title={isSoundMuted ? 'تشغيل صوت تنبيه الطلبات' : 'كتم صوت تنبيه الطلبات'}
+              className={`min-h-[44px] px-3.5 rounded-lg border flex items-center gap-2 text-xs font-bold transition-colors ${
                 isSoundMuted
-                  ? 'bg-zinc-800/80 border-zinc-700 text-zinc-400 hover:text-zinc-200'
-                  : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
+                  ? 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100/70'
               }`}
             >
-              {isSoundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 animate-pulse" />}
-              <span className="hidden sm:inline">{isSoundMuted ? 'الصوت معطل' : 'تنبيه الجرس نشط'}</span>
+              {isSoundMuted ? (
+                <VolumeX strokeWidth={1.75} className="w-4 h-4" />
+              ) : (
+                <Volume2 strokeWidth={1.75} className="w-4 h-4" />
+              )}
+              <span className="hidden sm:inline">
+                {isSoundMuted ? 'التنبيه مكتوم' : 'صوت التنبيه نشط'}
+              </span>
             </button>
           )}
 
@@ -200,379 +377,492 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
             <button
               type="button"
               onClick={onRefresh}
+              aria-label="تحديث الطلبات"
               title="تحديث الطلبات"
-              className="h-11 px-3 rounded-xl bg-zinc-800/80 border border-zinc-700 text-zinc-300 hover:text-white hover:bg-zinc-700/80 transition-colors flex items-center justify-center"
+              className="min-h-[44px] min-w-[44px] px-3 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors flex items-center justify-center"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-orange-500' : ''}`} />
+              <RefreshCw
+                strokeWidth={1.75}
+                className={`w-4 h-4 ${loading ? 'animate-spin text-red-600' : ''}`}
+              />
             </button>
           )}
         </div>
       </div>
 
-      {/* Status Pipeline Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-        {[
-          { id: 'all', label: 'الكل', count: counts.all, dot: 'bg-zinc-400' },
-          { id: 'new', label: 'جديد 🔴', count: counts.new, dot: 'bg-rose-500' },
-          { id: 'preparing', label: 'قيد التحضير 🟠', count: counts.preparing, dot: 'bg-amber-500' },
-          { id: 'completed', label: 'جاهز / تم التوصيل 🟢', count: counts.completed, dot: 'bg-emerald-500' },
-          { id: 'cancelled', label: 'ملغى ⚪', count: counts.cancelled, dot: 'bg-zinc-500' },
-        ].map((tab) => {
-          const isActive = activePipelineTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActivePipelineTab(tab.id as any)}
-              className={`relative min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-all select-none ${
-                isActive
-                  ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md shadow-orange-600/25 border border-orange-400/40'
-                  : 'bg-zinc-900/80 hover:bg-zinc-800/90 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
+      {/* 3-Stage Operational Filter Bar + Quick All Toggle */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
+          <div className="inline-flex items-center bg-slate-100 border border-slate-200 p-1 rounded-xl gap-1">
+            {pipelineStages.map((stage) => {
+              const isActive = activePipelineTab === stage.id;
+              return (
+                <button
+                  key={stage.id}
+                  type="button"
+                  onClick={() => handleSelectFilter(stage.id)}
+                  className={`min-h-[44px] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-colors ${
+                    isActive
+                      ? 'bg-red-600 text-white'
+                      : 'text-slate-700 hover:text-slate-900 hover:bg-white'
+                  }`}
+                >
+                  {stage.hasPulse && (
+                    <span className="relative flex h-2 w-2 shrink-0">
+                      <span
+                        className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                          isActive ? 'bg-white' : 'bg-red-600'
+                        }`}
+                      />
+                      <span
+                        className={`relative inline-flex rounded-full h-2 w-2 ${
+                          isActive ? 'bg-white' : 'bg-red-600'
+                        }`}
+                      />
+                    </span>
+                  )}
+                  <span>{stage.label}</span>
+                  <span
+                    className={`tabular-nums px-2 py-0.5 rounded-md text-xs font-extrabold ${
+                      isActive ? 'bg-red-700 text-white' : 'bg-white text-slate-700 border border-slate-200'
+                    }`}
+                  >
+                    {stage.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleSelectFilter('all')}
+            className={`min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-bold border flex items-center gap-2 whitespace-nowrap transition-colors ${
+              activePipelineTab === 'all'
+                ? 'bg-slate-900 border-slate-900 text-white'
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <span>الكل</span>
+            <span
+              className={`tabular-nums px-2 py-0.5 rounded-md text-xs font-extrabold ${
+                activePipelineTab === 'all'
+                  ? 'bg-slate-800 text-white'
+                  : 'bg-slate-100 text-slate-600'
               }`}
             >
-              <span className={`w-2 h-2 rounded-full ${tab.dot} ${tab.count > 0 && tab.id === 'new' ? 'animate-ping' : ''}`} />
-              <span>{tab.label}</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-black ${
-                  isActive ? 'bg-black/30 text-white' : 'bg-zinc-800 text-zinc-300'
-                }`}
-              >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
+              {counts.all}
+            </span>
+          </button>
+        </div>
       </div>
 
-      {/* Orders Stream / Cards */}
+      {/* Orders Grid */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
-              className="bg-zinc-900/70 border border-zinc-800/80 rounded-2xl p-5 space-y-4 animate-pulse"
+              className="bg-white border border-slate-200 rounded-xl p-4 space-y-4 animate-pulse"
             >
               <div className="flex justify-between items-center">
-                <div className="h-5 bg-zinc-800 rounded w-28" />
-                <div className="h-6 bg-zinc-800 rounded-full w-20" />
+                <div className="h-5 bg-slate-200 rounded w-28" />
+                <div className="h-6 bg-slate-200 rounded-md w-20" />
               </div>
-              <div className="space-y-2">
-                <div className="h-4 bg-zinc-800/60 rounded w-3/4" />
-                <div className="h-4 bg-zinc-800/60 rounded w-1/2" />
-              </div>
-              <div className="h-16 bg-zinc-950/60 rounded-xl" />
-              <div className="flex justify-between items-center pt-2 border-t border-zinc-800">
-                <div className="h-5 bg-zinc-800 rounded w-20" />
-                <div className="h-10 bg-zinc-800 rounded-xl w-28" />
+              <div className="h-4 bg-slate-100 rounded w-3/4" />
+              <div className="h-24 bg-slate-50 rounded-lg border border-slate-100" />
+              <div className="flex gap-2 pt-2 border-t border-slate-100">
+                <div className="h-11 bg-slate-200 rounded-lg flex-1" />
+                <div className="h-11 bg-slate-100 rounded-lg w-24" />
               </div>
             </div>
           ))}
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-2xl p-12 text-center flex flex-col items-center justify-center">
-          <div className="w-16 h-16 rounded-2xl bg-zinc-800/60 flex items-center justify-center text-zinc-500 mb-3">
-            <ShoppingBag className="w-8 h-8 opacity-60" />
+        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center flex flex-col items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 mb-3">
+            <ShoppingBag strokeWidth={1.75} className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-black text-white mb-1">لا توجد طلبات في هذا القسم</h3>
-          <p className="text-xs text-zinc-400 max-w-sm">
+          <h3 className="text-base font-bold text-slate-900 mb-1">لا توجد طلبات مطابقة</h3>
+          <p className="text-xs text-slate-500 max-w-sm">
             {searchQuery
-              ? 'لم يتم العثور على أي طلب يطابق معايير البحث الحالية.'
-              : 'الطلبات الجديدة الواردة ستظهر فورياً في هذه القائمة مع التنبيه الصوتي.'}
+              ? 'لا توجد نتائج تطابق رقم الطلب أو رقم الهاتف المدخل.'
+              : 'ستظهر الطلبات الجديدة هنا فور وصولها مع التنبيه الصوتي.'}
           </p>
+          {(searchQuery || activePipelineTab !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                handleSelectFilter('all');
+              }}
+              className="mt-4 min-h-[44px] px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+            >
+              عرض كل الطلبات
+            </button>
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          <AnimatePresence mode="popLayout">
-            {filteredOrders.map((order) => {
-              const orderId = order.id;
-              const itemsList = Array.isArray(order.items) ? order.items : [];
-              const orderDate = new Date(order.created_at || Date.now());
-              const timeFormatted = orderDate.toLocaleTimeString('fr-FR', {
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-              const relativeTime = getRelativeTimeArabic(order.created_at);
-              const cleanPhone = (order.customer_phone || '').replace(/[\s\-\.\(\)]/g, '');
-              const waUrl = `https://wa.me/213${cleanPhone.replace(/^0/, '')}?text=${encodeURIComponent(
-                `مرحباً ${order.customer_name || ''}! طلبكم رقم #${order.order_number || order.id} من مطعم WINGO! جاري العمل عليه.`
-              )}`;
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
+          {filteredOrders.map((order) => {
+            const orderId = order.id;
+            const itemsList = Array.isArray(order.items) ? order.items : [];
+            const orderDate = new Date(order.created_at || Date.now());
+            const timeFormatted = orderDate.toLocaleTimeString('fr-FR', {
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+            const relativeTime = getRelativeTimeArabic(order.created_at);
+            const cleanPhone = (order.customer_phone || '').replace(/[\s\-\.\(\)]/g, '');
+            const orderType = getOrderTypeInfo(order);
 
-              // Status visual badges
-              let badgeText = 'جديد 🔴';
-              let badgeClasses = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
-              if (order.status === 'preparing') {
-                badgeText = 'قيد التحضير 🟠';
-                badgeClasses = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
-              } else if (order.status === 'delivering') {
-                badgeText = 'في التوصيل 🛵';
-                badgeClasses = 'bg-purple-500/15 text-purple-300 border-purple-500/30';
-              } else if (order.status === 'completed') {
-                badgeText = 'مكتمل ✅';
-                badgeClasses = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
-              } else if (order.status === 'cancelled') {
-                badgeText = 'ملغى ❌';
-                badgeClasses = 'bg-zinc-700/30 text-zinc-400 border-zinc-700/50';
-              }
+            // Semantic Status Badge Styling (Subtle Tints Only)
+            let badgeText = 'جديد';
+            let badgeClasses = 'bg-[#FEF2F2] text-[#DC2626] border-red-200';
+            if (order.status === 'preparing') {
+              badgeText = 'قيد التحضير';
+              badgeClasses = 'bg-[#EFF6FF] text-[#1D4ED8] border-blue-200';
+            } else if (order.status === 'completed' || order.status === 'delivering') {
+              badgeText = order.status === 'delivering' ? 'في التوصيل' : 'مكتمل';
+              badgeClasses = 'bg-[#ECFDF5] text-[#047857] border-emerald-200';
+            } else if (order.status === 'cancelled') {
+              badgeText = 'ملغى';
+              badgeClasses = 'bg-slate-100 text-slate-600 border-slate-200';
+            }
 
-              const isActionLoading = !!isUpdatingStatus[orderId];
+            const isActionLoading = !!isUpdatingStatus[orderId];
+            const isNewOrder = order.status === 'new';
 
-              return (
-                <motion.div
-                  key={orderId}
-                  layout
-                  initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2 }}
-                  className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-xl hover:border-zinc-700 transition-all group"
-                >
-                  {/* Card Header */}
-                  <div>
-                    <div className="flex items-center justify-between gap-2 border-b border-zinc-800/80 pb-3 mb-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-base font-black text-white font-cairo">
-                            طلب #{order.order_number || order.id}
-                          </span>
-                          <span className="text-[11px] font-bold text-orange-400 bg-orange-500/10 border border-orange-500/20 px-2 py-0.5 rounded-full">
-                            {relativeTime}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
-                          <Clock className="w-3 h-3 text-zinc-500" />
-                          <span>{timeFormatted}</span>
-                        </div>
-                      </div>
+            return (
+              <article
+                key={orderId}
+                data-order-id={orderId}
+                className={`order-ticket-card bg-white rounded-xl border flex flex-col justify-between transition-colors ${
+                  isNewOrder ? 'border-red-300 ring-1 ring-red-100' : 'border-slate-200'
+                }`}
+              >
+                <div>
+                  {/* Header Row: #OrderNum, Elapsed Time, Order Type Badge, Status Pill */}
+                  <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {isNewOrder && (
+                        <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />
+                      )}
+                      <span
+                        dir="ltr"
+                        className="tabular-nums text-base font-extrabold text-slate-900 tracking-tight"
+                      >
+                        #{order.order_number || order.id}
+                      </span>
+                      <span className="tabular-nums text-xs font-semibold text-slate-500 flex items-center gap-1">
+                        <Clock strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400" />
+                        <span>{relativeTime}</span>
+                        <span className="text-slate-300">•</span>
+                        <span>{timeFormatted}</span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                        {orderType.isDelivery ? (
+                          <Truck strokeWidth={1.75} className="w-3 h-3 text-slate-500" />
+                        ) : (
+                          <Store strokeWidth={1.75} className="w-3 h-3 text-slate-500" />
+                        )}
+                        <span>{orderType.label}</span>
+                      </span>
 
                       <span
-                        className={`text-xs font-black px-3 py-1 rounded-full border ${badgeClasses} whitespace-nowrap`}
+                        className={`text-xs font-bold px-2.5 py-0.5 rounded-md border ${badgeClasses} whitespace-nowrap`}
                       >
                         {badgeText}
                       </span>
                     </div>
+                  </div>
 
-                    {/* Customer Information */}
-                    <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3 mb-3 text-xs space-y-1.5">
-                      <div className="flex items-center justify-between text-zinc-200">
-                        <div className="flex items-center gap-1.5 font-bold">
-                          <User className="w-3.5 h-3.5 text-zinc-400" />
-                          <span className="truncate max-w-[150px]">{order.customer_name || 'زبون WINGO!'}</span>
-                        </div>
-                        {order.customer_phone && (
-                          <a
-                            href={`tel:${cleanPhone}`}
-                            className="flex items-center gap-1 font-mono font-bold text-orange-400 hover:text-orange-300 transition-colors"
-                            dir="ltr"
-                          >
-                            <Phone className="w-3 h-3" />
-                            <span>{order.customer_phone}</span>
-                          </a>
-                        )}
+                  {/* Concise Customer Strip */}
+                  <div className="px-4 py-2.5 bg-slate-50/70 border-b border-slate-100 text-xs space-y-1">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 font-bold text-slate-900 min-w-0">
+                        <User strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="truncate">{order.customer_name || 'زبون WINGO!'}</span>
                       </div>
 
-                      <div className="flex items-start gap-1.5 text-zinc-400 pt-1 border-t border-zinc-800/60">
-                        <MapPin className="w-3.5 h-3.5 text-zinc-500 shrink-0 mt-0.5" />
-                        <span className="text-zinc-300 leading-tight">
+                      {order.customer_phone && (
+                        <a
+                          href={`tel:${cleanPhone}`}
+                          dir="ltr"
+                          className="tabular-nums inline-flex items-center gap-1 font-bold text-slate-700 hover:text-red-600 transition-colors"
+                        >
+                          <Phone strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400" />
+                          <span>{order.customer_phone}</span>
+                        </a>
+                      )}
+                    </div>
+
+                    {orderType.isDelivery && (
+                      <div className="flex items-start gap-1.5 text-slate-600">
+                        <MapPin
+                          strokeWidth={1.75}
+                          className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"
+                        />
+                        <span className="leading-snug">
                           {order.customer_address || 'توصيل محلي — المدية'}
                         </span>
                       </div>
+                    )}
 
-                      {order.notes && (
-                        <div className="flex items-start gap-1.5 text-amber-300 bg-amber-500/10 border border-amber-500/20 p-2 rounded-lg mt-1 font-medium">
-                          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
-                          <span>{order.notes}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Itemized Order Breakdown */}
-                    <div className="bg-zinc-950/40 rounded-xl p-3 border border-zinc-800/60 mb-4 max-h-56 overflow-y-auto space-y-2.5">
-                      <div className="text-[11px] font-bold text-zinc-400 flex items-center justify-between">
-                        <span>تفاصيل الوجبة</span>
-                        <span className="text-zinc-500 font-mono">({itemsList.length} أصناف)</span>
+                    {order.notes && (
+                      <div className="flex items-start gap-1.5 text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-md mt-1.5 font-medium">
+                        <AlertCircle
+                          strokeWidth={1.75}
+                          className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600"
+                        />
+                        <span>{order.notes}</span>
                       </div>
-
-                      {itemsList.map((it: any, idx: number) => {
-                        const sauce = resolveAdminItemName(it.sauceName || it.sauceId, menuItems);
-                        const unitPrice = Number(it.unitPrice || it.price || 0);
-                        const qty = Number(it.qty) || 1;
-                        const lineTotal = unitPrice * qty;
-
-                        // Dips string
-                        let dipsStr = '';
-                        if (it.dipsBreakdown && Array.isArray(it.dipsBreakdown.items) && it.dipsBreakdown.items.length > 0) {
-                          dipsStr = it.dipsBreakdown.items
-                            .map((d: any) => `${resolveAdminItemName(d.name || d.id, menuItems)} (×${d.qty})`)
-                            .join(' + ');
-                        } else if (it.selectedDips) {
-                          const arr = Object.keys(it.selectedDips).filter((k) => it.selectedDips[k] > 0);
-                          if (arr.length > 0) {
-                            dipsStr = arr
-                              .map((k) => `${resolveAdminItemName(k, menuItems)} (×${it.selectedDips[k]})`)
-                              .join(' + ');
-                          }
-                        }
-
-                        // Sides string
-                        let sidesStr = '';
-                        if (it.resolvedSides && Array.isArray(it.resolvedSides) && it.resolvedSides.length > 0) {
-                          sidesStr = it.resolvedSides
-                            .map((s: any) => `${resolveAdminItemName(s.name || s.id, menuItems)} (×${s.qty})`)
-                            .join(' + ');
-                        } else if (it.selectedSides) {
-                          const arr = Object.keys(it.selectedSides).filter((k) => it.selectedSides[k] > 0);
-                          if (arr.length > 0) {
-                            sidesStr = arr
-                              .map((k) => `${resolveAdminItemName(k, menuItems)} (×${it.selectedSides[k]})`)
-                              .join(' + ');
-                          }
-                        }
-
-                        return (
-                          <div
-                            key={idx}
-                            className="text-xs pb-2 border-b border-zinc-800/40 last:border-0 last:pb-0"
-                          >
-                            <div className="flex justify-between items-baseline font-bold">
-                              <span className="text-zinc-100">
-                                {it.title || it.boxCode || it.name || 'وجبة أجنحة'} <span className="text-orange-400">×{qty}</span>
-                              </span>
-                              <span className="text-zinc-300 font-mono font-bold">
-                                {lineTotal.toLocaleString('fr-DZ')} دج
-                              </span>
-                            </div>
-
-                            {/* Sub details */}
-                            <div className="text-[11px] text-zinc-400 space-y-0.5 mt-0.5">
-                              {sauce && (
-                                <div>
-                                  صوص: <span className="text-zinc-300">{sauce}</span>
-                                  {it.spiceTitle && <span className="text-rose-400 mr-1.5 font-bold">({it.spiceTitle})</span>}
-                                </div>
-                              )}
-                              {it.includesSummary && <div>يتضمن: <span className="text-zinc-300">{it.includesSummary}</span></div>}
-                              {dipsStr && <div>ديب: <span className="text-amber-300/90">{dipsStr}</span></div>}
-                              {sidesStr && <div>إضافات: <span className="text-emerald-300/90">{sidesStr}</span></div>}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                    )}
                   </div>
 
-                  {/* Card Footer: Totals & Action Buttons */}
-                  <div className="pt-3 border-t border-zinc-800/80 space-y-3">
-                    {/* Financial Total Strip */}
-                    <div className="flex items-center justify-between text-xs font-bold px-1">
-                      <span className="text-zinc-400">الإجمالي الصافي:</span>
-                      <span className="text-lg font-black text-orange-500 font-cairo">
-                        {(order.total || 0).toLocaleString('fr-DZ')}{' '}
-                        <span className="text-xs font-bold text-orange-400">دج</span>
-                      </span>
-                    </div>
+                  {/* Structured Item Breakdown */}
+                  <div
+                    data-lenis-prevent
+                    className="px-4 py-3 max-h-60 overflow-y-auto overscroll-contain space-y-2.5"
+                  >
+                    {itemsList.map((it: any, idx: number) => {
+                      const sauce = resolveAdminItemName(it.sauceName || it.sauceId, menuItems);
+                      const unitPrice = Number(it.unitPrice || it.price || 0);
+                      const qty = Number(it.qty) || 1;
+                      const lineTotal = unitPrice * qty;
 
-                    {/* Action Row - Minimum 44-48px touch targets */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {/* Primary Status Progression Button */}
-                      {order.status === 'new' && (
+                      let dipsStr = '';
+                      if (
+                        it.dipsBreakdown &&
+                        Array.isArray(it.dipsBreakdown.items) &&
+                        it.dipsBreakdown.items.length > 0
+                      ) {
+                        dipsStr = it.dipsBreakdown.items
+                          .map((d: any) => `${resolveAdminItemName(d.name || d.id, menuItems)} ×${d.qty}`)
+                          .join('، ');
+                      } else if (it.selectedDips) {
+                        const arr = Object.keys(it.selectedDips).filter((k) => it.selectedDips[k] > 0);
+                        if (arr.length > 0) {
+                          dipsStr = arr
+                            .map((k) => `${resolveAdminItemName(k, menuItems)} ×${it.selectedDips[k]}`)
+                            .join('، ');
+                        }
+                      }
+
+                      let sidesStr = '';
+                      if (
+                        it.resolvedSides &&
+                        Array.isArray(it.resolvedSides) &&
+                        it.resolvedSides.length > 0
+                      ) {
+                        sidesStr = it.resolvedSides
+                          .map((s: any) => `${resolveAdminItemName(s.name || s.id, menuItems)} ×${s.qty}`)
+                          .join('، ');
+                      } else if (it.selectedSides) {
+                        const arr = Object.keys(it.selectedSides).filter(
+                          (k) => it.selectedSides[k] > 0
+                        );
+                        if (arr.length > 0) {
+                          sidesStr = arr
+                            .map((k) => `${resolveAdminItemName(k, menuItems)} ×${it.selectedSides[k]}`)
+                            .join('، ');
+                        }
+                      }
+
+                      return (
+                        <div
+                          key={idx}
+                          className="pb-2.5 border-b border-slate-100 last:border-0 last:pb-0"
+                        >
+                          <div className="flex items-baseline justify-between gap-2">
+                            <div className="text-sm font-bold text-slate-900 leading-snug">
+                              <span className="tabular-nums text-red-600 font-extrabold me-1.5">
+                                {qty} ×
+                              </span>
+                              <span>{it.title || it.boxCode || it.name || 'وجبة أجنحة'}</span>
+                            </div>
+                            <span className="tabular-nums text-xs font-bold text-slate-600 shrink-0">
+                              {lineTotal.toLocaleString('fr-DZ')} دج
+                            </span>
+                          </div>
+
+                          {(it.wingsCount || sauce || it.spiceTitle || it.includesSummary || dipsStr || sidesStr) && (
+                            <div className="mt-1.5 ps-3 border-s-2 border-slate-200 text-xs text-slate-600 space-y-0.5">
+                              {it.wingsCount && (
+                                <div className="tabular-nums">الحجم: {it.wingsCount} قطع أجنحة</div>
+                              )}
+                              {sauce && (
+                                <div>
+                                  الصوص: <span className="font-semibold text-slate-800">{sauce}</span>
+                                  {it.spiceTitle && (
+                                    <span className="text-slate-500"> ({it.spiceTitle})</span>
+                                  )}
+                                </div>
+                              )}
+                              {it.includesSummary && <div>المحتويات: {it.includesSummary}</div>}
+                              {dipsStr && <div>صوصات جانبية: {dipsStr}</div>}
+                              {sidesStr && <div>إضافات: {sidesStr}</div>}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Sticky Card Footer: Total + 1-Tap Actions */}
+                <div className="px-4 py-3 bg-slate-50/70 border-t border-slate-200 rounded-b-xl space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-500">الإجمالي المطلوب</span>
+                    <span className="tabular-nums text-base font-extrabold text-slate-900">
+                      {Number(order.total || 0).toLocaleString('fr-DZ')} دج
+                    </span>
+                  </div>
+
+                  {/* 1-Tap Actions */}
+                  <div className="flex items-center gap-2">
+                    {order.status === 'new' && (
+                      <>
                         <button
                           type="button"
                           disabled={isActionLoading}
-                          onClick={() => handleStatusProgression(order)}
-                          className="flex-1 min-h-[46px] px-3.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 active:scale-95 text-black font-black text-xs sm:text-sm rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-md shadow-amber-500/20"
+                          onClick={(e) => handleStatusProgression(order, 'preparing', e.currentTarget)}
+                          className="flex-1 min-h-[44px] px-3 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                         >
-                          <ChefHat className="w-4 h-4 shrink-0" />
+                          <ChefHat strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                           <span>قبول وبدء التحضير</span>
                         </button>
-                      )}
 
-                      {order.status === 'preparing' && (
                         <button
                           type="button"
-                          disabled={isActionLoading}
-                          onClick={() => handleStatusProgression(order)}
-                          className="flex-1 min-h-[46px] px-3.5 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400 active:scale-95 text-white font-black text-xs sm:text-sm rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-md shadow-purple-600/20"
+                          onClick={(e) => {
+                            animateButtonPress(e.currentTarget);
+                            onPrintOrder(order);
+                          }}
+                          className="min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                         >
-                          <Truck className="w-4 h-4 shrink-0" />
-                          <span>تسليم للموصّل</span>
+                          <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-slate-600" />
+                          <span>طباعة</span>
                         </button>
-                      )}
 
-                      {order.status === 'delivering' && (
-                        <button
-                          type="button"
-                          disabled={isActionLoading}
-                          onClick={() => handleStatusProgression(order)}
-                          className="flex-1 min-h-[46px] px-3.5 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 active:scale-95 text-white font-black text-xs sm:text-sm rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-md shadow-emerald-600/20"
-                        >
-                          <CheckCircle2 className="w-4 h-4 shrink-0" />
-                          <span>تم التوصيل بنجاح</span>
-                        </button>
-                      )}
-
-                      {/* Print Receipt Button (اطبع الآن) */}
-                      <button
-                        type="button"
-                        onClick={() => onPrintOrder(order)}
-                        title="طباعة وصل كيتشن / حراري 80mm للطلب"
-                        className="min-h-[46px] px-3.5 bg-orange-600 hover:bg-orange-500 active:scale-95 text-white font-black text-xs sm:text-sm rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-md shadow-orange-600/20"
-                      >
-                        <Printer className="w-4 h-4 shrink-0" />
-                        <span>اطبع الآن</span>
-                      </button>
-
-                      {/* WhatsApp Shortcut */}
-                      {cleanPhone && (
-                        <a
-                          href={waUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="محادثة واتساب سريعة"
-                          className="min-h-[46px] w-11 flex items-center justify-center bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 rounded-xl transition-all"
-                        >
-                          <MessageCircle className="w-4 h-4" />
-                        </a>
-                      )}
-
-                      {/* Cancel Order Button */}
-                      {order.status !== 'completed' && order.status !== 'cancelled' && (
                         <button
                           type="button"
                           onClick={() => setCancelModalOrder(order)}
+                          aria-label="إلغاء الطلب"
                           title="إلغاء الطلب"
-                          className="min-h-[46px] px-3 text-xs font-bold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 rounded-xl transition-all"
+                          className="min-h-[44px] min-w-[44px] bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-500 hover:text-red-600 rounded-lg flex items-center justify-center transition-colors"
                         >
-                          إلغاء
+                          <XCircle strokeWidth={1.75} className="w-4 h-4" />
                         </button>
-                      )}
-                    </div>
+                      </>
+                    )}
+
+                    {order.status === 'preparing' && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isActionLoading}
+                          onClick={(e) => handleStatusProgression(order, 'completed', e.currentTarget)}
+                          className="flex-1 min-h-[44px] px-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+                          <span>تم التجهيز / إكمال</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            animateButtonPress(e.currentTarget);
+                            onPrintOrder(order);
+                          }}
+                          className="min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-slate-600" />
+                          <span>إعادة طباعة</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setCancelModalOrder(order)}
+                          aria-label="إلغاء الطلب"
+                          title="إلغاء الطلب"
+                          className="min-h-[44px] min-w-[44px] bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-500 hover:text-red-600 rounded-lg flex items-center justify-center transition-colors"
+                        >
+                          <XCircle strokeWidth={1.75} className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+
+                    {order.status === 'delivering' && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isActionLoading}
+                          onClick={(e) => handleStatusProgression(order, 'completed', e.currentTarget)}
+                          className="flex-1 min-h-[44px] px-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+                          <span>تأكيد الإكمال</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            animateButtonPress(e.currentTarget);
+                            onPrintOrder(order);
+                          }}
+                          className="min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-slate-600" />
+                          <span>إعادة طباعة</span>
+                        </button>
+                      </>
+                    )}
+
+                    {(order.status === 'completed' || order.status === 'cancelled') && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          animateButtonPress(e.currentTarget);
+                          onPrintOrder(order);
+                        }}
+                        className="w-full min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-slate-600" />
+                        <span>إعادة طباعة الوصل</span>
+                      </button>
+                    )}
                   </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
-      {/* Quick Cancel Order Confirmation Modal */}
+      {/* Cancel Order Confirmation Modal */}
       {cancelModalOrder && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.95, opacity: 0 }}
-            className="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-right"
+        <div
+          data-lenis-prevent
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overscroll-contain"
+        >
+          <div
+            className="bg-white border border-slate-200 rounded-xl max-w-sm w-full p-6 space-y-4 text-right shadow-lg"
             dir="rtl"
           >
-            <div className="w-12 h-12 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-500 flex items-center justify-center mx-auto">
-              <XCircle className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto">
+              <XCircle strokeWidth={1.75} className="w-5 h-5" />
             </div>
 
             <div className="text-center space-y-1">
-              <h4 className="text-base font-black text-white">
+              <h4 className="text-base font-bold text-slate-900 tabular-nums">
                 تأكيد إلغاء الطلب #{cancelModalOrder.order_number || cancelModalOrder.id}
               </h4>
-              <p className="text-xs text-zinc-400">
-                هل أنت متأكد من إلغاء هذا الطلب؟ لا يمكن التراجع عن هذه الخطوة بعد التأكيد.
+              <p className="text-xs text-slate-500">
+                سيتم نقل الطلب إلى حالة ملغى ولن يتم احتسابه ضمن مبيعات اليوم.
               </p>
             </div>
 
@@ -580,19 +870,19 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
               <button
                 type="button"
                 onClick={confirmCancelOrder}
-                className="flex-1 min-h-[44px] bg-rose-600 hover:bg-rose-500 text-white font-black text-xs rounded-xl transition-all"
+                className="flex-1 min-h-[44px] bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm rounded-lg transition-colors"
               >
-                نعم، قم بالإلغاء
+                تأكيد الإلغاء
               </button>
               <button
                 type="button"
                 onClick={() => setCancelModalOrder(null)}
-                className="flex-1 min-h-[44px] bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold text-xs rounded-xl transition-all"
+                className="flex-1 min-h-[44px] bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm rounded-lg transition-colors"
               >
                 تراجع
               </button>
             </div>
-          </motion.div>
+          </div>
         </div>
       )}
     </div>

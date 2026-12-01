@@ -1,8 +1,7 @@
 // src/admin/components/StoreSettings.tsx
-// Module 4: Store & POS Settings for WINGO! POS
+// Module 4: Store & POS Settings (Commercial POS Style, Arabic RTL)
 
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
 import {
   Settings,
   Store,
@@ -13,11 +12,8 @@ import {
   Send,
   ExternalLink,
   CheckCircle2,
-  AlertCircle,
   Smartphone,
   Save,
-  ShieldCheck,
-  Info,
 } from 'lucide-react';
 import {
   generateReceiptHtml,
@@ -47,6 +43,8 @@ export interface StoreSettingsProps {
   onToggleRawbt?: (enabled: boolean) => void;
   soundChimeEnabled?: boolean;
   onToggleSoundChime?: (enabled: boolean) => void;
+  autoPrintOnAccept?: boolean;
+  onToggleAutoPrint?: (enabled: boolean) => void;
   loading?: boolean;
   statusToggling?: boolean;
   savedMessage?: string;
@@ -63,18 +61,18 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
   onToggleRawbt,
   soundChimeEnabled: parentSound,
   onToggleSoundChime,
+  autoPrintOnAccept: parentAutoPrint,
+  onToggleAutoPrint,
   loading = false,
   statusToggling = false,
   savedMessage = '',
   telegramTestMessage = '',
 }) => {
-  // Local form state
   const [deliveryFee, setDeliveryFee] = useState<number>(settings.delivery_fee || 200);
   const [minOrderAmount, setMinOrderAmount] = useState<number>(settings.min_order_amount || 500);
   const [telegramBotToken, setTelegramBotToken] = useState<string>(settings.telegram_bot_token || '');
   const [telegramChatId, setTelegramChatId] = useState<string>(settings.telegram_chat_id || '');
 
-  // Local storage printing & sound preferences (fallback or standalone)
   const [rawbtPrint, setRawbtPrint] = useState<boolean>(() => {
     if (typeof parentRawbt === 'boolean') return parentRawbt;
     try {
@@ -93,10 +91,18 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
     }
   });
 
+  const [autoPrint, setAutoPrint] = useState<boolean>(() => {
+    if (typeof parentAutoPrint === 'boolean') return parentAutoPrint;
+    try {
+      return localStorage.getItem('wingo_admin_auto_print_accept') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
   const [localSavedNotice, setLocalSavedNotice] = useState<string>('');
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
-  // Sync state if prop changes
   useEffect(() => {
     if (settings) {
       setDeliveryFee(settings.delivery_fee ?? 200);
@@ -107,16 +113,16 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
   }, [settings]);
 
   useEffect(() => {
-    if (typeof parentRawbt === 'boolean') {
-      setRawbtPrint(parentRawbt);
-    }
+    if (typeof parentRawbt === 'boolean') setRawbtPrint(parentRawbt);
   }, [parentRawbt]);
 
   useEffect(() => {
-    if (typeof parentSound === 'boolean') {
-      setSoundEnabled(parentSound);
-    }
+    if (typeof parentSound === 'boolean') setSoundEnabled(parentSound);
   }, [parentSound]);
+
+  useEffect(() => {
+    if (typeof parentAutoPrint === 'boolean') setAutoPrint(parentAutoPrint);
+  }, [parentAutoPrint]);
 
   const handleToggleRawbt = () => {
     const nextVal = !rawbtPrint;
@@ -124,9 +130,7 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
     try {
       localStorage.setItem('wingo_admin_rawbt_print', String(nextVal));
     } catch {}
-    if (onToggleRawbt) {
-      onToggleRawbt(nextVal);
-    }
+    onToggleRawbt?.(nextVal);
   };
 
   const handleToggleSound = () => {
@@ -135,12 +139,17 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
     try {
       localStorage.setItem('wingo_admin_sound_chime', String(nextVal));
     } catch {}
-    if (nextVal) {
-      playOrderChime();
-    }
-    if (onToggleSoundChime) {
-      onToggleSoundChime(nextVal);
-    }
+    if (nextVal) playOrderChime();
+    onToggleSoundChime?.(nextVal);
+  };
+
+  const handleToggleAutoPrint = () => {
+    const nextVal = !autoPrint;
+    setAutoPrint(nextVal);
+    try {
+      localStorage.setItem('wingo_admin_auto_print_accept', String(nextVal));
+    } catch {}
+    onToggleAutoPrint?.(nextVal);
   };
 
   const handleTestPrintAction = () => {
@@ -148,7 +157,6 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
       onTestPrint();
       return;
     }
-    // Default fallback print
     const sample = getSampleOrderForTestPrint();
     const receiptHtml = generateReceiptHtml(sample, []);
     if (rawbtPrint) {
@@ -170,86 +178,88 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
         telegram_bot_token: telegramBotToken.trim(),
         telegram_chat_id: telegramChatId.trim(),
       });
-      setLocalSavedNotice('تم حفظ إعدادات المتجر بنجاح!');
+      setLocalSavedNotice('تم حفظ الإعدادات بنجاح');
       setTimeout(() => setLocalSavedNotice(''), 3500);
     } catch (err: any) {
       console.error('Error saving store settings:', err);
-      alert('خطأ أثناء حفظ الإعدادات: ' + (err.message || String(err)));
+      alert('تعذر حفظ الإعدادات: ' + (err.message || String(err)));
     } finally {
       setIsSaving(false);
     }
   };
 
+  const isStoreOpen = settings.is_open !== false;
+
   return (
-    <div className="w-full space-y-5" dir="rtl">
+    <div className="w-full space-y-4" dir="rtl">
       {/* Header */}
-      <div className="bg-zinc-900/90 border border-zinc-800/80 p-4 rounded-2xl shadow-lg backdrop-blur-md flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base sm:text-lg font-black text-white font-cairo flex items-center gap-2">
-            <Settings className="w-5 h-5 text-orange-500" />
-            <span>إعدادات المتجر وطباعة نقاط البيع (POS)</span>
+          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <Settings strokeWidth={1.75} className="w-5 h-5 text-slate-700" />
+            <span>إعدادات المتجر ونقاط البيع</span>
           </h2>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            تحكم بحالة استقبال الطلبات، أسعار التوصيل، الإشعارات وطابعات الإيصالات 80mm.
+          <p className="text-xs text-slate-500 mt-0.5">
+            إدارة حالة استقبال الطلبات، التسعير، الطابعات الحرارية 80mm وتنبيهات تيليجرام.
           </p>
         </div>
 
-        {/* Storefront Preview Button */}
         <a
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="h-11 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white border border-zinc-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all self-start sm:self-auto"
+          className="min-h-[44px] px-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-xs rounded-lg flex items-center justify-center gap-2 transition-colors self-start sm:self-auto"
         >
-          <ExternalLink className="w-4 h-4 text-orange-400" />
-          <span>معاينة متجر الزبائن</span>
+          <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+          <span>معاينة المتجر</span>
         </a>
       </div>
 
-      {/* Success Notifications */}
       {(savedMessage || localSavedNotice) && (
-        <div className="bg-emerald-500/15 border border-emerald-500/30 rounded-xl p-3.5 text-xs text-emerald-400 font-bold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div className="bg-[#ECFDF5] border border-emerald-200 rounded-lg p-3 text-xs text-[#047857] font-bold flex items-center gap-2">
+          <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
           <span>{savedMessage || localSavedNotice}</span>
         </div>
       )}
 
-      {/* Section 1: Store Open/Closed Live Status */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-xl space-y-4">
-        <div className="flex items-start sm:items-center justify-between gap-4">
+      {/* Store Status Toggle */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Store className="w-5 h-5 text-orange-500" />
-              <h3 className="text-sm sm:text-base font-black text-white font-cairo">
-                حالة استقبال الطلبات بالمطعم
-              </h3>
+              <Store strokeWidth={1.75} className="w-4 h-4 text-slate-700" />
+              <h3 className="text-sm font-bold text-slate-900">حالة المطعم</h3>
             </div>
-            <p className="text-xs text-zinc-400">
-              {settings.is_open !== false
-                ? 'المتجر مفتوح حالياً ويستقبل الطلبات من الزبائن بشكل طبيعي.'
-                : 'المتجر مغلق حالياً، سيظهر شريط تنبيه أحمر للزبائن يوضح توقف الطلبات.'}
+            <p className="text-xs text-slate-500">
+              {isStoreOpen
+                ? 'المطعم مفتوح حالياً ويستقبل الطلبات من الزبائن.'
+                : 'المطعم مغلق حالياً ولن يتمكن الزبائن من إرسال طلبات جديدة.'}
             </p>
           </div>
 
           <button
             type="button"
+            role="switch"
+            aria-checked={isStoreOpen}
             disabled={statusToggling}
             onClick={onToggleStoreStatus}
-            className={`min-h-[46px] px-5 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 shadow-md ${
-              settings.is_open !== false
-                ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20'
-                : 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-600/20'
+            className={`min-h-[44px] px-4 rounded-lg border font-bold text-xs sm:text-sm flex items-center justify-center gap-2.5 transition-colors self-start sm:self-auto ${
+              isStoreOpen
+                ? 'bg-[#ECFDF5] border-emerald-200 text-[#047857] hover:bg-emerald-100/70'
+                : 'bg-[#FEF2F2] border-red-200 text-[#DC2626] hover:bg-red-100/70'
             }`}
           >
             <span
-              className={`w-2.5 h-2.5 rounded-full ${
-                settings.is_open !== false ? 'bg-white animate-pulse' : 'bg-white'
+              className={`w-8 h-5 rounded-full p-0.5 flex items-center transition-colors ${
+                isStoreOpen ? 'bg-emerald-600 justify-start' : 'bg-red-600 justify-end'
               }`}
-            />
+            >
+              <span className="w-4 h-4 rounded-full bg-white block" />
+            </span>
             <span>
               {statusToggling
                 ? 'جارٍ التحديث...'
-                : settings.is_open !== false
+                : isStoreOpen
                 ? 'المطعم مفتوح'
                 : 'المطعم مغلق'}
             </span>
@@ -257,100 +267,124 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
         </div>
       </div>
 
-      {/* Section 2: POS Receipt Printing & Kitchen Audio Settings */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-xl space-y-4">
-        <h3 className="text-sm sm:text-base font-black text-white font-cairo flex items-center gap-2 border-b border-zinc-800/80 pb-3">
-          <Printer className="w-5 h-5 text-orange-500" />
-          <span>إعدادات طباعة إيصالات المطبخ ونقاط البيع (80mm)</span>
-        </h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* RawBT Direct Print Toggle */}
-          <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-4 flex items-center justify-between gap-3">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-black text-zinc-100">
-                <Smartphone className="w-4 h-4 text-orange-400" />
-                <span>طباعة مباشرة عبر RawBT (أندرويد)</span>
-              </div>
-              <p className="text-[11px] text-zinc-400">
-                إرسال الوصل فورياً وبنقرة واحدة لطابعة البلوتوث/USB الحرارية 80mm عبر تطبيق RawBT.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleToggleRawbt}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-black border transition-all ${
-                rawbtPrint
-                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                  : 'bg-zinc-800 border-zinc-700 text-zinc-400'
-              }`}
-            >
-              {rawbtPrint ? 'مفعّلة' : 'معطلة'}
-            </button>
-          </div>
-
-          {/* Sound Notification Chime Toggle */}
-          <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-4 flex items-center justify-between gap-3">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-black text-zinc-100">
-                {soundEnabled ? (
-                  <Volume2 className="w-4 h-4 text-emerald-400" />
-                ) : (
-                  <VolumeX className="w-4 h-4 text-zinc-500" />
-                )}
-                <span>صوت تنبيه الطلبات الجديدة</span>
-              </div>
-              <p className="text-[11px] text-zinc-400">
-                نغمة جرس المطبخ الواضحة عبر Web Audio API فور وصول أي طلب جديد.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleToggleSound}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-black border transition-all ${
-                soundEnabled
-                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                  : 'bg-zinc-800 border-zinc-700 text-zinc-400'
-              }`}
-            >
-              {soundEnabled ? 'مفعّل' : 'صامت'}
-            </button>
-          </div>
-        </div>
-
-        {/* Test Print Receipt Button */}
-        <div className="pt-2 flex items-center justify-between flex-wrap gap-2">
-          <div className="text-xs text-zinc-400 flex items-center gap-1.5">
-            <Info className="w-4 h-4 text-zinc-500" />
-            <span>يمكنك تجربة إخراج وصل تجريبي والتأكد من توافق الطابعة الحرارية:</span>
+      {/* POS Printing & Sound Settings */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+          <div className="flex items-center gap-2">
+            <Printer strokeWidth={1.75} className="w-4 h-4 text-slate-700" />
+            <h3 className="text-sm font-bold text-slate-900">إعدادات الطباعة والصوت</h3>
           </div>
 
           <button
             type="button"
             onClick={handleTestPrintAction}
-            className="min-h-[44px] px-4 bg-orange-600/15 hover:bg-orange-600/25 border border-orange-500/30 text-orange-400 font-black text-xs rounded-xl flex items-center gap-2 transition-all active:scale-95"
+            className="min-h-[44px] px-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs rounded-lg flex items-center gap-2 transition-colors"
           >
-            <Printer className="w-4 h-4" />
-            <span>اختبار الطباعة (وصل 80mm تجريبي)</span>
+            <Printer strokeWidth={1.75} className="w-4 h-4 text-slate-600" />
+            <span>اختبار الطباعة (80mm)</span>
           </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {/* RawBT Direct Print */}
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <Smartphone strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+                <span>طباعة مباشرة عبر RawBT (أندرويد)</span>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                إرسال الوصل مباشرة لتطبيق RawBT عبر البلوتوث أو USB.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={rawbtPrint}
+              onClick={handleToggleRawbt}
+              className={`min-h-[44px] px-3 rounded-lg border text-xs font-bold shrink-0 transition-colors ${
+                rawbtPrint
+                  ? 'bg-[#ECFDF5] border-emerald-200 text-[#047857]'
+                  : 'bg-white border-slate-200 text-slate-600'
+              }`}
+            >
+              {rawbtPrint ? 'مفعّل' : 'معطل'}
+            </button>
+          </div>
+
+          {/* Auto-print on Accept */}
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <Printer strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+                <span>طباعة تلقائية عند القبول</span>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                بدء الطباعة فور الضغط على قبول وبدء التحضير.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoPrint}
+              onClick={handleToggleAutoPrint}
+              className={`min-h-[44px] px-3 rounded-lg border text-xs font-bold shrink-0 transition-colors ${
+                autoPrint
+                  ? 'bg-red-50 border-red-200 text-red-600'
+                  : 'bg-white border-slate-200 text-slate-600'
+              }`}
+            >
+              {autoPrint ? 'مفعّل' : 'معطل'}
+            </button>
+          </div>
+
+          {/* Sound Notification */}
+          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                {soundEnabled ? (
+                  <Volume2 strokeWidth={1.75} className="w-4 h-4 text-emerald-700" />
+                ) : (
+                  <VolumeX strokeWidth={1.75} className="w-4 h-4 text-slate-400" />
+                )}
+                <span>صوت تنبيه الطلبات الجديدة</span>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                تشغيل رنة المطبخ عند وصول طلب جديد.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={soundEnabled}
+              onClick={handleToggleSound}
+              className={`min-h-[44px] px-3 rounded-lg border text-xs font-bold shrink-0 transition-colors ${
+                soundEnabled
+                  ? 'bg-[#ECFDF5] border-emerald-200 text-[#047857]'
+                  : 'bg-white border-slate-200 text-slate-600'
+              }`}
+            >
+              {soundEnabled ? 'مفعّل' : 'مكتوم'}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Section 3: Pricing & Minimums Form */}
-      <form onSubmit={handleFormSubmit} className="space-y-5">
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-xl space-y-4">
-          <h3 className="text-sm sm:text-base font-black text-white font-cairo flex items-center gap-2 border-b border-zinc-800/80 pb-3">
-            <DollarSign className="w-5 h-5 text-orange-500" />
-            <span>التسعير ورسوم التوصيل</span>
-          </h3>
+      {/* Delivery & Pricing + Telegram Form */}
+      <form onSubmit={handleFormSubmit} className="space-y-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <DollarSign strokeWidth={1.75} className="w-4 h-4 text-slate-700" />
+            <h3 className="text-sm font-bold text-slate-900">التسعير ورسوم التوصيل</h3>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Delivery Fee */}
             <div>
-              <label className="block text-xs font-bold text-zinc-300 mb-1.5">
-                سعر التوصيل داخل ولاية المدية (دج)
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                رسوم التوصيل (دج)
               </label>
               <div className="relative">
                 <input
@@ -359,19 +393,17 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
                   step="50"
                   value={deliveryFee}
                   onChange={(e) => setDeliveryFee(Number(e.target.value))}
-                  className="w-full h-11 pr-3 pl-12 bg-zinc-950 border border-zinc-800 rounded-xl text-white font-mono text-sm focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[44px] pr-3.5 pl-12 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 tabular-nums text-sm focus:bg-white focus:border-red-600 focus:outline-none"
                 />
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
                   دج
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-500 mt-1">يُضاف تلقائياً لمجموع الطلب عند الدفع</p>
             </div>
 
-            {/* Minimum Order Amount */}
             <div>
-              <label className="block text-xs font-bold text-zinc-300 mb-1.5">
-                الحد الأدنى لقيمة الطلب (دج)
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                الحد الأدنى للطلب (دج)
               </label>
               <div className="relative">
                 <input
@@ -380,91 +412,80 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
                   step="100"
                   value={minOrderAmount}
                   onChange={(e) => setMinOrderAmount(Number(e.target.value))}
-                  className="w-full h-11 pr-3 pl-12 bg-zinc-950 border border-zinc-800 rounded-xl text-white font-mono text-sm focus:border-orange-500 focus:outline-none"
+                  className="w-full min-h-[44px] pr-3.5 pl-12 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 tabular-nums text-sm focus:bg-white focus:border-red-600 focus:outline-none"
                 />
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
                   دج
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-500 mt-1">
-                تنبيه الزبون إذا كان مجموع وجباته أقل من هذا الحد
-              </p>
             </div>
           </div>
         </div>
 
-        {/* Section 4: Telegram Live Notifications */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
-            <h3 className="text-sm sm:text-base font-black text-white font-cairo flex items-center gap-2">
-              <Send className="w-5 h-5 text-sky-400" />
-              <span>إشعارات تيليجرام الفورية للطلبات (Telegram Alerts)</span>
-            </h3>
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <Send strokeWidth={1.75} className="w-4 h-4 text-slate-700" />
+              <h3 className="text-sm font-bold text-slate-900">إشعارات تيليجرام</h3>
+            </div>
 
             {onTestTelegram && (
               <button
                 type="button"
                 onClick={onTestTelegram}
-                className="min-h-[38px] px-3.5 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-400 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-all"
+                className="min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs rounded-lg flex items-center gap-1.5 transition-colors"
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>اختبار إرسال تيليجرام</span>
+                <Send strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-600" />
+                <span>اختبار تيليجرام</span>
               </button>
             )}
           </div>
 
           {telegramTestMessage && (
-            <div className="bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs p-3 rounded-xl font-medium">
+            <div className="bg-slate-50 border border-slate-200 text-slate-700 text-xs p-3 rounded-lg font-medium">
               {telegramTestMessage}
             </div>
           )}
 
-          <div className="space-y-3">
-            {/* Bot Token */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-zinc-300 mb-1">
-                توكن بوت تيليجرام (Telegram Bot Token)
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                توكن البوت (Bot Token)
               </label>
               <input
                 type="text"
+                dir="ltr"
                 value={telegramBotToken}
                 onChange={(e) => setTelegramBotToken(e.target.value)}
                 placeholder="123456789:ABCdefGHIjklMNOpqrSTUvwxYZ"
-                className="w-full h-11 px-3.5 bg-zinc-950 border border-zinc-800 rounded-xl text-white font-mono text-xs sm:text-sm focus:border-orange-500 focus:outline-none"
+                className="w-full min-h-[44px] px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono text-xs sm:text-sm focus:bg-white focus:border-red-600 focus:outline-none"
               />
-              <p className="text-[11px] text-zinc-500 mt-1">
-                يُنشأ من @BotFather على تيليجرام لاستقبال الطلبات الفورية على هاتفك المحمول.
-              </p>
             </div>
 
-            {/* Chat ID */}
             <div>
-              <label className="block text-xs font-bold text-zinc-300 mb-1">
-                معرّف المحادثة أو القناة (Telegram Chat ID)
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                معرّف المحادثة (Chat ID)
               </label>
               <input
                 type="text"
+                dir="ltr"
                 value={telegramChatId}
                 onChange={(e) => setTelegramChatId(e.target.value)}
-                placeholder="987654321 أو -100123456789"
-                className="w-full h-11 px-3.5 bg-zinc-950 border border-zinc-800 rounded-xl text-white font-mono text-xs sm:text-sm focus:border-orange-500 focus:outline-none"
+                placeholder="987654321"
+                className="w-full min-h-[44px] px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono text-xs sm:text-sm focus:bg-white focus:border-red-600 focus:outline-none"
               />
-              <p className="text-[11px] text-zinc-500 mt-1">
-                معرف حسابك الشخصي أو معرف مجموعة إدارة الطلبات في مطعم WINGO!
-              </p>
             </div>
           </div>
         </div>
 
-        {/* Submit Button */}
-        <div className="pt-2">
+        <div className="flex justify-end">
           <button
             type="submit"
             disabled={isSaving || loading}
-            className="w-full min-h-[50px] bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-orange-400 text-white font-black text-sm rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-orange-600/25 transition-all active:scale-[0.99]"
+            className="w-full sm:w-auto min-h-[48px] px-6 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold text-sm rounded-lg flex items-center justify-center gap-2 transition-colors"
           >
-            <Save className="w-5 h-5" />
-            <span>{isSaving ? 'جارٍ حفظ الإعدادات...' : 'حفظ كافة إعدادات المتجر'}</span>
+            <Save strokeWidth={1.75} className="w-4 h-4" />
+            <span>{isSaving ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}</span>
           </button>
         </div>
       </form>

@@ -1,30 +1,28 @@
 // src/admin/components/SalesAnalytics.tsx
-// Module 3: Daily Sales & Performance Overview for WINGO! POS
+// Module 3: Executive Daily Sales & Top Items Breakdown (Arabic RTL)
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import {
   TrendingUp,
+  TrendingDown,
   DollarSign,
   ShoppingBag,
   Clock,
-  Award,
-  Flame,
   CheckCircle2,
-  Calendar,
-  Layers,
-  ChevronDown,
+  BarChart3,
+  Award,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
   BarChart,
   Bar,
+  Cell,
   XAxis,
   YAxis,
   Tooltip,
   CartesianGrid,
 } from 'recharts';
+import { gsap, useGSAP } from '../../lib/gsap';
 import { resolveAdminItemName } from '../receiptPrinterHelper';
 
 export interface SalesAnalyticsProps {
@@ -32,86 +30,215 @@ export interface SalesAnalyticsProps {
   menuItems?: any[];
 }
 
+function toLocalDateKey(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItems = [] }) => {
-  const [chartViewMode, setChartViewMode] = useState<'revenue' | 'orders'>('revenue');
+  const [chartMode, setChartMode] = useState<'daily' | 'hourly'>('daily');
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  // KPI calculations
+  const [displayKpis, setDisplayKpis] = useState({
+    todayRevenue: 0,
+    activeOrders: 0,
+    completedOrders: 0,
+    avgOrderValue: 0,
+  });
+
+  // Executive KPI calculations with Yesterday comparison
   const kpis = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const todayKey = toLocalDateKey(now);
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayKey = toLocalDateKey(yesterday);
 
-    const todayOrders = orders.filter((o) => {
-      const d = (o.created_at || '').slice(0, 10);
-      return d === today;
+    let todayRevenue = 0;
+    let yesterdayRevenue = 0;
+    let todayOrdersCount = 0;
+    let activeOrders = 0;
+    let completedOrders = 0;
+    let validOrdersCount = 0;
+    let validOrdersSum = 0;
+
+    orders.forEach((o) => {
+      const createdDate = o.created_at ? new Date(o.created_at) : null;
+      const dateKey = createdDate && !isNaN(createdDate.getTime()) ? toLocalDateKey(createdDate) : '';
+      const totalVal = Number(o.total) || 0;
+      const isCancelled = o.status === 'cancelled';
+
+      if (dateKey === todayKey) {
+        todayOrdersCount += 1;
+        if (!isCancelled) todayRevenue += totalVal;
+      } else if (dateKey === yesterdayKey && !isCancelled) {
+        yesterdayRevenue += totalVal;
+      }
+
+      if (o.status === 'new' || o.status === 'preparing') {
+        activeOrders += 1;
+      } else if (o.status === 'completed' || o.status === 'delivering') {
+        completedOrders += 1;
+      }
+
+      if (!isCancelled) {
+        validOrdersCount += 1;
+        validOrdersSum += totalVal;
+      }
     });
 
-    // Valid non-cancelled today orders for revenue
-    const validTodayOrders = todayOrders.filter((o) => o.status !== 'cancelled');
-    const todayRevenue = validTodayOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-
-    const pendingOrdersCount = orders.filter(
-      (o) => o.status === 'new' || o.status === 'preparing'
-    ).length;
-
-    const totalValidOrders = orders.filter((o) => o.status !== 'cancelled');
     const avgOrderValue =
-      totalValidOrders.length > 0
-        ? Math.round(
-            totalValidOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0) /
-              totalValidOrders.length
-          )
-        : 0;
+      validOrdersCount > 0 ? Math.round(validOrdersSum / validOrdersCount) : 0;
 
-    const completedCount = orders.filter((o) => o.status === 'completed').length;
-    const completionRate =
-      orders.length > 0 ? Math.round((completedCount / orders.length) * 100) : 100;
+    let revenueDiffPct: number | null = null;
+    if (yesterdayRevenue > 0) {
+      revenueDiffPct = Math.round(((todayRevenue - yesterdayRevenue) / yesterdayRevenue) * 100);
+    }
 
     return {
       todayRevenue,
-      todayOrdersCount: todayOrders.length,
-      pendingOrdersCount,
+      yesterdayRevenue,
+      revenueDiffPct,
+      todayOrdersCount,
+      activeOrders,
+      completedOrders,
       avgOrderValue,
-      completionRate,
-      completedCount,
     };
   }, [orders]);
 
-  // Last 7 Days Performance for Chart
-  const last7DaysData = useMemo(() => {
-    const days: Record<string, { date: string; dayName: string; revenue: number; ordersCount: number }> = {};
+  // Smooth GSAP numeric counters for KPI strip (respects prefers-reduced-motion)
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(
+        {
+          reduceMotion: '(prefers-reduced-motion: reduce)',
+        },
+        (context) => {
+          const { reduceMotion } = context.conditions || {};
+          if (reduceMotion) {
+            setDisplayKpis({
+              todayRevenue: kpis.todayRevenue,
+              activeOrders: kpis.activeOrders,
+              completedOrders: kpis.completedOrders,
+              avgOrderValue: kpis.avgOrderValue,
+            });
+            return;
+          }
+
+          const proxy = {
+            todayRevenue: displayKpis.todayRevenue,
+            activeOrders: displayKpis.activeOrders,
+            completedOrders: displayKpis.completedOrders,
+            avgOrderValue: displayKpis.avgOrderValue,
+          };
+
+          gsap.to(proxy, {
+            todayRevenue: kpis.todayRevenue,
+            activeOrders: kpis.activeOrders,
+            completedOrders: kpis.completedOrders,
+            avgOrderValue: kpis.avgOrderValue,
+            duration: 0.45,
+            ease: 'power3.out',
+            onUpdate: () => {
+              setDisplayKpis({
+                todayRevenue: Math.round(proxy.todayRevenue),
+                activeOrders: Math.round(proxy.activeOrders),
+                completedOrders: Math.round(proxy.completedOrders),
+                avgOrderValue: Math.round(proxy.avgOrderValue),
+              });
+            },
+          });
+        }
+      );
+
+      return () => mm.revert();
+    },
+    { scope: containerRef, dependencies: [kpis] }
+  );
+
+  // Last 7 days daily revenue dataset
+  const dailyData = useMemo(() => {
     const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    const map: Record<
+      string,
+      { label: string; revenue: number; ordersCount: number; isCurrent: boolean }
+    > = {};
+    const todayKey = toLocalDateKey(new Date());
 
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().slice(0, 10);
-      const dayName = dayNames[d.getDay()];
-      days[dateStr] = {
-        date: dateStr,
-        dayName,
+      const key = toLocalDateKey(d);
+      map[key] = {
+        label: i === 0 ? 'اليوم' : dayNames[d.getDay()],
         revenue: 0,
         ordersCount: 0,
+        isCurrent: key === todayKey,
       };
     }
 
     orders.forEach((o) => {
-      const dStr = (o.created_at || '').slice(0, 10);
-      if (days[dStr]) {
-        if (o.status !== 'cancelled') {
-          days[dStr].revenue += Number(o.total) || 0;
-        }
-        days[dStr].ordersCount += 1;
+      if (!o.created_at || o.status === 'cancelled') return;
+      const d = new Date(o.created_at);
+      if (isNaN(d.getTime())) return;
+      const key = toLocalDateKey(d);
+      if (map[key]) {
+        map[key].revenue += Number(o.total) || 0;
+        map[key].ordersCount += 1;
       }
     });
 
-    return Object.values(days);
+    return Object.values(map);
   }, [orders]);
 
-  // Top Selling Items Ranking Aggregated from actual items
-  const topSellingItems = useMemo(() => {
-    const itemMap: Record<
-      string,
-      { name: string; qty: number; revenue: number }
+  // Today's hourly revenue dataset (10:00 -> 23:00 or active window)
+  const hourlyData = useMemo(() => {
+    const todayKey = toLocalDateKey(new Date());
+    const currentHour = new Date().getHours();
+    const hoursMap: Record<
+      number,
+      { label: string; revenue: number; ordersCount: number; isCurrent: boolean }
     > = {};
+
+    for (let h = 10; h <= 23; h++) {
+      hoursMap[h] = {
+        label: `${String(h).padStart(2, '0')}:00`,
+        revenue: 0,
+        ordersCount: 0,
+        isCurrent: h === currentHour,
+      };
+    }
+
+    orders.forEach((o) => {
+      if (!o.created_at || o.status === 'cancelled') return;
+      const d = new Date(o.created_at);
+      if (isNaN(d.getTime())) return;
+      if (toLocalDateKey(d) !== todayKey) return;
+      const h = d.getHours();
+      if (!hoursMap[h]) {
+        hoursMap[h] = {
+          label: `${String(h).padStart(2, '0')}:00`,
+          revenue: 0,
+          ordersCount: 0,
+          isCurrent: h === currentHour,
+        };
+      }
+      hoursMap[h].revenue += Number(o.total) || 0;
+      hoursMap[h].ordersCount += 1;
+    });
+
+    return Object.keys(hoursMap)
+      .map(Number)
+      .sort((a, b) => a - b)
+      .map((h) => hoursMap[h]);
+  }, [orders]);
+
+  // Top 5 Selling Items calculated from actual Supabase orders
+  const topSellingItems = useMemo(() => {
+    const itemMap: Record<string, { name: string; qty: number; revenue: number }> = {};
 
     orders.forEach((o) => {
       if (o.status === 'cancelled') return;
@@ -144,303 +271,252 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
     }));
   }, [orders, menuItems]);
 
-  // Status Breakdown
-  const statusStats = useMemo(() => {
-    const total = orders.length || 1;
-    const counts = {
-      completed: orders.filter((o) => o.status === 'completed' || o.status === 'delivering').length,
-      preparing: orders.filter((o) => o.status === 'preparing').length,
-      new: orders.filter((o) => o.status === 'new').length,
-      cancelled: orders.filter((o) => o.status === 'cancelled').length,
-    };
-
-    return [
-      {
-        key: 'completed',
-        label: 'مكتمل / تم التوصيل',
-        count: counts.completed,
-        pct: Math.round((counts.completed / total) * 100),
-        color: '#10B981',
-      },
-      {
-        key: 'preparing',
-        label: 'قيد التحضير بالمطبخ',
-        count: counts.preparing,
-        pct: Math.round((counts.preparing / total) * 100),
-        color: '#F59E0B',
-      },
-      {
-        key: 'new',
-        label: 'طلبات جديدة واردة',
-        count: counts.new,
-        pct: Math.round((counts.new / total) * 100),
-        color: '#F43F5E',
-      },
-      {
-        key: 'cancelled',
-        label: 'طلبات ملغاة',
-        count: counts.cancelled,
-        pct: Math.round((counts.cancelled / total) * 100),
-        color: '#71717A',
-      },
-    ];
-  }, [orders]);
+  const activeChartData = chartMode === 'daily' ? dailyData : hourlyData;
 
   return (
-    <div className="w-full space-y-5" dir="rtl">
-      {/* Top Header */}
-      <div className="bg-zinc-900/90 border border-zinc-800/80 p-4 rounded-2xl shadow-lg backdrop-blur-md flex items-center justify-between">
-        <div>
-          <h2 className="text-base sm:text-lg font-black text-white font-cairo flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-orange-500" />
-            <span>نظرة عامة على المبيعات والأداء اليومي</span>
-          </h2>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            تحليل دقيق للإيرادات، أحجام الطلبات، والمنتجات الأكثر طلباً في مطعم WINGO!
-          </p>
-        </div>
-      </div>
-
-      {/* Top KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* KPI 1: Today's Revenue */}
-        <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800/90 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-zinc-400 font-cairo">مبيعات اليوم</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
-              <DollarSign className="w-5 h-5" />
+    <div ref={containerRef} className="w-full space-y-5" dir="rtl">
+      {/* Executive KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        {/* KPI 1: Today's Revenue + Yesterday Comparison */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="text-xs font-bold text-slate-500">مبيعات اليوم</span>
+            <div className="w-8 h-8 rounded-lg bg-red-50 border border-red-100 text-red-600 flex items-center justify-center shrink-0">
+              <DollarSign strokeWidth={1.75} className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-white font-cairo">
-            {kpis.todayRevenue.toLocaleString('fr-DZ')}{' '}
-            <span className="text-xs font-bold text-emerald-400">دج</span>
+
+          <div className="tabular-nums text-2xl font-extrabold text-slate-900 tracking-tight">
+            {displayKpis.todayRevenue.toLocaleString('fr-DZ')}{' '}
+            <span className="text-xs font-bold text-slate-500">دج</span>
           </div>
-          <div className="text-[11px] text-zinc-500 mt-1 font-medium">إجمالي الإيراد الصافي لليوم</div>
+
+          <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+            {kpis.revenueDiffPct !== null ? (
+              <span
+                className={`tabular-nums inline-flex items-center gap-1 font-bold ${
+                  kpis.revenueDiffPct >= 0 ? 'text-emerald-700' : 'text-red-600'
+                }`}
+              >
+                {kpis.revenueDiffPct >= 0 ? (
+                  <TrendingUp strokeWidth={1.75} className="w-3.5 h-3.5" />
+                ) : (
+                  <TrendingDown strokeWidth={1.75} className="w-3.5 h-3.5" />
+                )}
+                <span dir="ltr">
+                  {kpis.revenueDiffPct > 0 ? `+${kpis.revenueDiffPct}%` : `${kpis.revenueDiffPct}%`}
+                </span>
+                <span>مقارنة بالأمس</span>
+              </span>
+            ) : (
+              <span className="tabular-nums text-slate-500 font-medium">
+                الأمس: {kpis.yesterdayRevenue.toLocaleString('fr-DZ')} دج
+              </span>
+            )}
+            <span className="tabular-nums text-slate-400 font-semibold">
+              {kpis.todayOrdersCount} طلب
+            </span>
+          </div>
         </div>
 
-        {/* KPI 2: Today's Orders */}
-        <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800/90 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-zinc-400 font-cairo">عدد طلبات اليوم</span>
-            <div className="w-9 h-9 rounded-xl bg-orange-500/15 border border-orange-500/30 text-orange-400 flex items-center justify-center">
-              <ShoppingBag className="w-5 h-5" />
+        {/* KPI 2: Active Orders */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="text-xs font-bold text-slate-500">الطلبات النشطة</span>
+            <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+              <Clock strokeWidth={1.75} className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-white font-cairo">
-            {kpis.todayOrdersCount}{' '}
-            <span className="text-xs font-bold text-orange-400">طلب</span>
+
+          <div className="tabular-nums text-2xl font-extrabold text-slate-900 tracking-tight">
+            {displayKpis.activeOrders}{' '}
+            <span className="text-xs font-bold text-slate-500">طلب</span>
           </div>
-          <div className="text-[11px] text-zinc-500 mt-1 font-medium">سجل الطلبات الواردة اليوم</div>
+
+          <div className="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-500 font-medium">
+            طلبات جديدة أو قيد التحضير حالياً
+          </div>
         </div>
 
-        {/* KPI 3: Pending Orders */}
-        <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800/90 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-zinc-400 font-cairo">الطلبات قيد الانتظار</span>
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center">
-              <Clock className="w-5 h-5" />
+        {/* KPI 3: Completed Orders */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="text-xs font-bold text-slate-500">الطلبات المكتملة</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-white font-cairo">
-            {kpis.pendingOrdersCount}{' '}
-            <span className="text-xs font-bold text-amber-400">في المطبخ</span>
+
+          <div className="tabular-nums text-2xl font-extrabold text-slate-900 tracking-tight">
+            {displayKpis.completedOrders}{' '}
+            <span className="text-xs font-bold text-slate-500">طلب</span>
           </div>
-          <div className="text-[11px] text-zinc-500 mt-1 font-medium">جديد أو قيد التحضير الآن</div>
+
+          <div className="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-500 font-medium">
+            إجمالي الطلبات المنجزة والمسلمة
+          </div>
         </div>
 
         {/* KPI 4: Average Order Value */}
-        <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800/90 rounded-2xl p-4 sm:p-5 relative overflow-hidden shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-zinc-400 font-cairo">متوسط قيمة الطلب</span>
-            <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center">
-              <TrendingUp className="w-5 h-5" />
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="text-xs font-bold text-slate-500">متوسط قيمة الطلب</span>
+            <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+              <ShoppingBag strokeWidth={1.75} className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-white font-cairo">
-            {kpis.avgOrderValue.toLocaleString('fr-DZ')}{' '}
-            <span className="text-xs font-bold text-purple-400">دج</span>
+
+          <div className="tabular-nums text-2xl font-extrabold text-slate-900 tracking-tight">
+            {displayKpis.avgOrderValue.toLocaleString('fr-DZ')}{' '}
+            <span className="text-xs font-bold text-slate-500">دج</span>
           </div>
-          <div className="text-[11px] text-zinc-500 mt-1 font-medium">
-            معدل إكمال {kpis.completionRate}%
+
+          <div className="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-500 font-medium">
+            متوسط السلة عبر كافة الطلبات الصالحة
           </div>
         </div>
       </div>
 
-      {/* Main Visual Section: Chart & Ranking in 2 Columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Recharts Chart: Last 7 Days (2 Cols on lg) */}
-        <div className="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col justify-between">
+      {/* Minimal Sales & Top Items Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Revenue Bar Chart (Monochrome Slate + Single #DC2626 Accent) */}
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div>
-              <h3 className="text-sm font-black text-white font-cairo flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-orange-500" />
-                <span>حركة المبيعات خلال آخر 7 أيام</span>
-              </h3>
-              <p className="text-[11px] text-zinc-400">مقارنة الإيرادات اليومية وحجم الطلبات</p>
+            <div className="flex items-center gap-2">
+              <BarChart3 strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">أداء المبيعات</h3>
+                <p className="text-xs text-slate-500">
+                  {chartMode === 'daily'
+                    ? 'الإيرادات اليومية خلال آخر 7 أيام (دج)'
+                    : 'الإيرادات بالساعة لطلبات اليوم (دج)'}
+                </p>
+              </div>
             </div>
 
-            {/* View Mode Toggle: Revenue vs Orders */}
-            <div className="flex items-center bg-zinc-950 border border-zinc-800 p-1 rounded-xl self-start sm:self-auto">
+            <div className="inline-flex items-center bg-slate-100 border border-slate-200 p-1 rounded-lg self-start sm:self-auto">
               <button
                 type="button"
-                onClick={() => setChartViewMode('revenue')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  chartViewMode === 'revenue'
-                    ? 'bg-orange-600 text-white shadow-sm'
-                    : 'text-zinc-400 hover:text-white'
+                onClick={() => setChartMode('daily')}
+                className={`min-h-[36px] px-3 rounded-md text-xs font-bold transition-colors ${
+                  chartMode === 'daily'
+                    ? 'bg-white text-slate-900 border border-slate-200'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                الإيرادات (دج)
+                آخر 7 أيام
               </button>
               <button
                 type="button"
-                onClick={() => setChartViewMode('orders')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  chartViewMode === 'orders'
-                    ? 'bg-orange-600 text-white shadow-sm'
-                    : 'text-zinc-400 hover:text-white'
+                onClick={() => setChartMode('hourly')}
+                className={`min-h-[36px] px-3 rounded-md text-xs font-bold transition-colors ${
+                  chartMode === 'hourly'
+                    ? 'bg-white text-slate-900 border border-slate-200'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                عدد الطلبات
+                حسب الساعة (اليوم)
               </button>
             </div>
           </div>
 
-          {/* Chart Rendering */}
           <div className="w-full h-64 sm:h-72" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
-              {chartViewMode === 'revenue' ? (
-                <AreaChart data={last7DaysData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#EA580C" stopOpacity={0.6} />
-                      <stop offset="95%" stopColor="#EA580C" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#27272A" vertical={false} />
-                  <XAxis
-                    dataKey="dayName"
-                    stroke="#71717A"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={{ stroke: '#27272A' }}
-                  />
-                  <YAxis
-                    stroke="#71717A"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={{ stroke: '#27272A' }}
-                    tickFormatter={(val) => `${val >= 1000 ? `${Math.round(val / 1000)}k` : val}`}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#18181B',
-                      border: '1px solid #3F3F46',
-                      borderRadius: '12px',
-                      color: '#FFFFFF',
-                      fontSize: '12px',
-                      direction: 'rtl',
-                      textAlign: 'right',
-                    }}
-                    formatter={(value: any) => [`${Number(value).toLocaleString('fr-DZ')} دج`, 'المبيعات']}
-                    labelFormatter={(label) => `يوم ${label}`}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="revenue"
-                    stroke="#FF7A00"
-                    strokeWidth={2.5}
-                    fillOpacity={1}
-                    fill="url(#colorRevenue)"
-                  />
-                </AreaChart>
-              ) : (
-                <BarChart data={last7DaysData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#27272A" vertical={false} />
-                  <XAxis
-                    dataKey="dayName"
-                    stroke="#71717A"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={{ stroke: '#27272A' }}
-                  />
-                  <YAxis
-                    stroke="#71717A"
-                    fontSize={11}
-                    tickLine={false}
-                    axisLine={{ stroke: '#27272A' }}
-                    allowDecimals={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#18181B',
-                      border: '1px solid #3F3F46',
-                      borderRadius: '12px',
-                      color: '#FFFFFF',
-                      fontSize: '12px',
-                      direction: 'rtl',
-                      textAlign: 'right',
-                    }}
-                    formatter={(value: any) => [`${value} طلب`, 'الطلبات']}
-                    labelFormatter={(label) => `يوم ${label}`}
-                  />
-                  <Bar dataKey="ordersCount" fill="#EA580C" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              )}
+              <BarChart data={activeChartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  stroke="#64748B"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={{ stroke: '#E2E8F0' }}
+                />
+                <YAxis
+                  stroke="#64748B"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(val) => (val >= 1000 ? `${Math.round(val / 1000)}k` : String(val))}
+                />
+                <Tooltip
+                  cursor={{ fill: '#F1F5F9' }}
+                  contentStyle={{
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '8px',
+                    color: '#0F172A',
+                    fontSize: '12px',
+                    fontFamily: 'Cairo, sans-serif',
+                    direction: 'rtl',
+                    textAlign: 'right',
+                    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                  }}
+                  formatter={(value: any, _name: any, item: any) => [
+                    `${Number(value).toLocaleString('fr-DZ')} دج (${item?.payload?.ordersCount || 0} طلب)`,
+                    'المبيعات',
+                  ]}
+                  labelFormatter={(label) =>
+                    chartMode === 'daily' ? `${label}` : `الساعة ${label}`
+                  }
+                />
+                <Bar dataKey="revenue" radius={[4, 4, 0, 0]} maxBarSize={40}>
+                  {activeChartData.map((entry, idx) => (
+                    <Cell
+                      key={`bar-${idx}`}
+                      fill={entry.isCurrent ? '#DC2626' : '#94A3B8'}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Top Selling Items (1 Col on lg) */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col justify-between">
+        {/* Top 5 Requested Meals / Sizes */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-black text-white font-cairo flex items-center gap-2">
-                <Flame className="w-4 h-4 text-orange-500" />
-                <span>الأكثر مبيعاً (Top Sellers)</span>
-              </h3>
-              <span className="text-[11px] font-bold text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-full border border-orange-500/20">
-                أعلى 5
-              </span>
+              <div className="flex items-center gap-2">
+                <Award strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+                <h3 className="text-sm font-bold text-slate-900">الأكثر طلباً</h3>
+              </div>
+              <span className="text-xs font-semibold text-slate-500">أعلى 5 أصناف</span>
             </div>
 
             {topSellingItems.length === 0 ? (
-              <div className="py-12 text-center text-xs text-zinc-500">
+              <div className="py-12 text-center text-xs text-slate-500">
                 لا توجد بيانات مبيعات مسجلة حتى الآن
               </div>
             ) : (
-              <div className="space-y-3.5">
+              <div className="space-y-4">
                 {topSellingItems.map((item) => (
                   <div key={item.name} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 font-bold text-zinc-200">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span
-                          className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${
+                          className={`tabular-nums w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-extrabold shrink-0 ${
                             item.rank === 1
-                              ? 'bg-amber-400 text-black shadow-sm'
-                              : item.rank === 2
-                              ? 'bg-zinc-300 text-black'
-                              : item.rank === 3
-                              ? 'bg-amber-700 text-white'
-                              : 'bg-zinc-800 text-zinc-400'
+                              ? 'bg-red-600 text-white'
+                              : 'bg-slate-100 text-slate-700 border border-slate-200'
                           }`}
                         >
                           {item.rank}
                         </span>
-                        <span className="truncate max-w-[150px] sm:max-w-[180px]">{item.name}</span>
+                        <span className="font-bold text-slate-900 truncate">{item.name}</span>
                       </div>
-                      <div className="text-left font-mono font-bold text-xs text-orange-400">
-                        <span>×{item.qty}</span>
-                        <span className="text-[11px] text-zinc-500 mr-2">
-                          ({item.revenue.toLocaleString('fr-DZ')} دج)
+                      <div className="tabular-nums text-left shrink-0">
+                        <span className="font-extrabold text-slate-900">{item.qty} طلب</span>
+                        <span className="text-slate-500 ms-1.5">
+                          • {item.revenue.toLocaleString('fr-DZ')} دج
                         </span>
                       </div>
                     </div>
 
-                    {/* Progress Bar */}
-                    <div className="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden">
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-orange-600 to-amber-500 rounded-full transition-all duration-500"
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          item.rank === 1 ? 'bg-red-600' : 'bg-slate-700'
+                        }`}
                         style={{ width: `${item.percentage}%` }}
                       />
                     </div>
@@ -450,42 +526,9 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
             )}
           </div>
 
-          {/* Quick Stat Pill */}
-          <div className="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-400">
-            <span>مبني على تحليل طلبات الزبائن الفعلية</span>
-            <span className="text-zinc-500 font-mono">WINGO! POS Analytics</span>
+          <div className="mt-5 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+            يتم احتساب الإيرادات واستبعاد الطلبات الملغاة تلقائياً
           </div>
-        </div>
-      </div>
-
-      {/* Orders Status Distribution */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl">
-        <h3 className="text-sm font-black text-white font-cairo mb-3 flex items-center gap-2">
-          <Layers className="w-4 h-4 text-orange-500" />
-          <span>توزيع حالات الطلبات المسجلة</span>
-        </h3>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {statusStats.map((st) => (
-            <div
-              key={st.key}
-              className="bg-zinc-950/70 border border-zinc-800/80 rounded-xl p-3.5 space-y-1.5"
-            >
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-zinc-300 font-bold">{st.label}</span>
-                <span className="font-mono font-bold" style={{ color: st.color }}>
-                  {st.pct}%
-                </span>
-              </div>
-              <div className="text-lg font-black text-white font-cairo">{st.count}</div>
-              <div className="w-full h-1.5 bg-zinc-800/60 rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${st.pct}%`, backgroundColor: st.color }}
-                />
-              </div>
-            </div>
-          ))}
         </div>
       </div>
     </div>
