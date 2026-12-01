@@ -18,7 +18,6 @@ import {
   Printer,
   RefreshCw,
   AlertCircle,
-  CheckCircle2,
   Lock,
   Mail,
   User,
@@ -35,7 +34,7 @@ import { StoreSettings, StoreSettingsData } from './components/StoreSettings';
 import {
   generateReceiptHtml,
   printWithRawBT,
-  printReceiptViaIframe,
+  printThermalReceipt,
   playOrderChime,
   getSampleOrderForTestPrint,
 } from './receiptPrinterHelper';
@@ -75,9 +74,6 @@ export default function AdminDashboard() {
   const [settingsSavedMsg, setSettingsSavedMsg] = useState<string>('');
   const [telegramTestMsg, setTelegramTestMsg] = useState<string>('');
   const [statusToggling, setStatusToggling] = useState<boolean>(false);
-
-  // POS Printing & Audio Settings
-  const [printReceiptHtml, setPrintReceiptHtml] = useState<string>('');
 
   const [soundChimeEnabled, setSoundChimeEnabled] = useState<boolean>(() => {
     try {
@@ -299,20 +295,18 @@ export default function AdminDashboard() {
     }
   };
 
-  // Thermal Receipt Printing Handler (Preserves 1-page 80mm isolation + zero iOS auto-zoom)
+  // Thermal Receipt Printing Handler (Isolated hidden iframe only; never prints main window)
   const handlePrintOrder = (order: any) => {
     if (!order) return;
-    const receiptHtml = generateReceiptHtml(order, menuItems);
-
-    setPrintReceiptHtml(receiptHtml);
 
     if (rawbtDirectPrint) {
+      const receiptHtml = generateReceiptHtml(order, menuItems);
       printWithRawBT(receiptHtml);
       toast.info('تم إرسال الوصل إلى تطبيق RawBT');
       return;
     }
 
-    printReceiptViaIframe(receiptHtml);
+    printThermalReceipt(order, menuItems);
   };
 
   // Test Print Handler
@@ -610,54 +604,63 @@ export default function AdminDashboard() {
   ).length;
   const isStoreOpen = settings.is_open !== false;
 
+  const toasterThemeOptions = {
+    style: {
+      background: '#3D1408',
+      border: '1px solid #5C200E',
+      color: '#FFF8F0',
+      fontFamily: 'Cairo, sans-serif',
+    },
+  };
+
   // 1. Initial Loading Screen
   if (loading) {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 text-slate-900 font-['Cairo'] select-none"
+        className="min-h-screen bg-[#2B0D05] flex flex-col items-center justify-center p-4 text-[#FFF8F0] font-['Cairo'] select-none"
       >
         <div className="flex flex-col items-center gap-3">
-          <RefreshCw strokeWidth={1.75} className="w-6 h-6 text-red-600 animate-spin" />
-          <div className="text-sm font-bold text-slate-700">جارٍ تحميل لوحة التحكم...</div>
+          <RefreshCw strokeWidth={1.75} className="w-6 h-6 text-[#FF7A00] animate-spin" />
+          <div className="text-sm font-bold text-[#F3E8DC]">جارٍ تحميل لوحة التحكم...</div>
         </div>
       </div>
     );
   }
 
-  // 2. Authentication Screen (Clean Commercial White Card on #F8FAFC)
+  // 2. Authentication Screen (Matched to WINGO! Storefront Espresso & Orange Identity)
   if (!session) {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4 font-['Cairo'] text-slate-900 overflow-x-clip max-w-[100vw] w-full box-border"
+        className="min-h-screen bg-[#2B0D05] flex items-center justify-center p-4 font-['Cairo'] text-[#FFF8F0] overflow-x-clip max-w-[100vw] w-full box-border"
       >
-        <Toaster richColors position="top-center" dir="rtl" />
+        <Toaster position="top-center" dir="rtl" toastOptions={toasterThemeOptions} />
 
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm">
+        <div className="w-full max-w-md bg-[#3D1408] border border-[#5C200E] rounded-2xl p-6 sm:p-8 shadow-lg">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-red-600 text-white mb-3">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#FF7A00] text-[#2B0D05] mb-3">
               <UtensilsCrossed strokeWidth={1.75} className="w-6 h-6" />
             </div>
-            <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              WINGO! <span className="text-slate-500 font-bold text-base">POS</span>
+            <h1 className="text-xl font-extrabold text-[#FFF8F0] tracking-tight">
+              WINGO! <span className="text-[#FF7A00] font-bold text-base">POS</span>
             </h1>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-[#E2D3C4] mt-1">
               لوحة إدارة الطلبات والعمليات — المدية
             </p>
           </div>
 
           {authError && (
-            <div className="mb-4 p-3 rounded-lg bg-[#FEF2F2] border border-red-200 text-[#DC2626] text-xs flex items-center gap-2 font-medium">
-              <AlertCircle strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+            <div className="mb-4 p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs flex items-center gap-2 font-medium">
+              <AlertCircle strokeWidth={1.75} className="w-4 h-4 shrink-0 text-red-400" />
               <span className="leading-relaxed">{authError}</span>
             </div>
           )}
 
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                <Mail strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400" />
+              <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5 flex items-center gap-1.5">
+                <Mail strokeWidth={1.75} className="w-3.5 h-3.5 text-[#E2D3C4]" />
                 <span>البريد الإلكتروني</span>
               </label>
               <input
@@ -667,13 +670,13 @@ export default function AdminDashboard() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@wingo.dz"
-                className="w-full min-h-[44px] px-3.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-colors"
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#1D0903] border border-[#5C200E] text-[#FFF8F0] text-sm placeholder:text-[#E2D3C4]/45 focus:outline-none focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00] transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                <Lock strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400" />
+              <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5 flex items-center gap-1.5">
+                <Lock strokeWidth={1.75} className="w-3.5 h-3.5 text-[#E2D3C4]" />
                 <span>كلمة المرور</span>
               </label>
               <input
@@ -683,14 +686,14 @@ export default function AdminDashboard() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full min-h-[44px] px-3.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-colors"
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#1D0903] border border-[#5C200E] text-[#FFF8F0] text-sm placeholder:text-[#E2D3C4]/45 focus:outline-none focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00] transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full min-h-[48px] mt-2 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[48px] mt-2 rounded-xl bg-[#FF7A00] hover:bg-[#E56D00] disabled:opacity-60 text-[#2B0D05] font-extrabold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               {authLoading ? (
                 <>
@@ -706,12 +709,12 @@ export default function AdminDashboard() {
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-slate-100 text-center">
+          <div className="mt-6 pt-4 border-t border-[#5C200E] text-center">
             <a
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E2D3C4] hover:text-[#FF7A00] transition-colors"
             >
               <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>معاينة المتجر</span>
@@ -759,7 +762,7 @@ export default function AdminDashboard() {
     },
   ];
 
-  // 3. Main Commercial POS Operations Shell
+  // 3. Main Unified WINGO! Storefront-Matched POS Operations Shell
   return (
     <ReactLenis
       ref={lenisRef}
@@ -773,31 +776,22 @@ export default function AdminDashboard() {
     >
       <div
         dir="rtl"
-        className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-['Cairo'] flex flex-col lg:flex-row overflow-x-clip max-w-[100vw] w-full box-border selection:bg-red-600 selection:text-white"
+        className="min-h-screen bg-[#2B0D05] text-[#FFF8F0] font-['Cairo'] flex flex-col lg:flex-row overflow-x-clip max-w-[100vw] w-full box-border selection:bg-[#FF7A00] selection:text-[#2B0D05]"
       >
-        {/* Sonner Toaster Notifications */}
-        <Toaster richColors position="top-center" dir="rtl" />
-
-        {/* Hidden DOM Area for Fallback Thermal Receipt Printing */}
-        <div
-          id="admin-thermal-print-area"
-          className="admin-thermal-print-area"
-          style={{ display: 'none' }}
-          dangerouslySetInnerHTML={{ __html: printReceiptHtml }}
-        />
+        <Toaster position="top-center" dir="rtl" toastOptions={toasterThemeOptions} />
 
         {/* ======================================================== */}
         {/* MOBILE / TABLET TOP BAR (< 1024px)                       */}
         {/* ======================================================== */}
-        <header className="lg:hidden sticky top-0 z-40 bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+        <header className="lg:hidden sticky top-0 z-40 bg-[#3D1408] border-b border-[#5C200E] px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-red-600 flex items-center justify-center text-white shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#FF7A00] flex items-center justify-center text-[#2B0D05] shrink-0">
               <UtensilsCrossed strokeWidth={1.75} className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm text-slate-900">WINGO!</span>
-                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                <span className="font-extrabold text-sm text-[#FFF8F0]">WINGO!</span>
+                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#2B0D05] text-[#FF9433] border border-[#5C200E]">
                   POS
                 </span>
               </div>
@@ -805,11 +799,11 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={handleToggleStoreStatus}
                 disabled={statusToggling}
-                className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 hover:text-slate-900"
+                className="flex items-center gap-1.5 text-[11px] font-bold text-[#E2D3C4] hover:text-[#FFF8F0]"
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    isStoreOpen ? 'bg-emerald-600' : 'bg-red-600'
+                    isStoreOpen ? 'bg-[#10B981]' : 'bg-red-500'
                   }`}
                 />
                 <span>{isStoreOpen ? 'المطعم مفتوح' : 'المطعم مغلق'}</span>
@@ -825,8 +819,8 @@ export default function AdminDashboard() {
               title={soundChimeEnabled ? 'كتم صوت التنبيه' : 'تشغيل صوت التنبيه'}
               className={`min-h-[44px] min-w-[44px] rounded-lg border flex items-center justify-center transition-colors ${
                 soundChimeEnabled
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                  : 'bg-white border-slate-200 text-slate-500'
+                  ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#34D399]'
+                  : 'bg-[#2B0D05] border-[#5C200E] text-[#E2D3C4]'
               }`}
             >
               {soundChimeEnabled ? (
@@ -843,8 +837,8 @@ export default function AdminDashboard() {
               title={rawbtDirectPrint ? 'طباعة مباشرة عبر RawBT مفعلة' : 'طباعة المتصفح 80mm مفعلة'}
               className={`min-h-[44px] min-w-[44px] rounded-lg border flex items-center justify-center transition-colors ${
                 rawbtDirectPrint
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                  : 'bg-white border-slate-200 text-slate-600'
+                  ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#34D399]'
+                  : 'bg-[#2B0D05] border-[#5C200E] text-[#E2D3C4]'
               }`}
             >
               <Printer strokeWidth={1.75} className="w-4 h-4" />
@@ -856,7 +850,7 @@ export default function AdminDashboard() {
               rel="noopener noreferrer"
               aria-label="معاينة المتجر"
               title="معاينة المتجر"
-              className="min-h-[44px] min-w-[44px] rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors"
+              className="min-h-[44px] min-w-[44px] rounded-lg bg-[#2B0D05] border border-[#5C200E] text-[#E2D3C4] hover:text-[#FFF8F0] flex items-center justify-center transition-colors"
             >
               <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
             </a>
@@ -866,7 +860,7 @@ export default function AdminDashboard() {
               onClick={handleLogout}
               aria-label="تسجيل الخروج"
               title="تسجيل الخروج"
-              className="min-h-[44px] min-w-[44px] rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-red-600 flex items-center justify-center transition-colors"
+              className="min-h-[44px] min-w-[44px] rounded-lg bg-[#2B0D05] border border-[#5C200E] text-[#E2D3C4] hover:text-red-400 flex items-center justify-center transition-colors"
             >
               <LogOut strokeWidth={1.75} className="w-4 h-4" />
             </button>
@@ -877,25 +871,25 @@ export default function AdminDashboard() {
         {/* DESKTOP COLLAPSIBLE SIDEBAR (>= 1024px)                  */}
         {/* ======================================================== */}
         <aside
-          className={`hidden lg:flex flex-col shrink-0 bg-white border-l border-slate-200 transition-all duration-200 z-30 sticky top-0 h-screen ${
+          className={`hidden lg:flex flex-col shrink-0 bg-[#3D1408] border-l border-[#5C200E] transition-all duration-200 z-30 sticky top-0 h-screen ${
             isSidebarCollapsed ? 'w-20' : 'w-64'
           }`}
         >
           {/* Brand Header */}
-          <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div className="p-4 border-b border-[#5C200E] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-9 h-9 rounded-lg bg-red-600 flex items-center justify-center text-white shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[#FF7A00] flex items-center justify-center text-[#2B0D05] shrink-0">
                 <UtensilsCrossed strokeWidth={1.75} className="w-5 h-5" />
               </div>
               {!isSidebarCollapsed && (
                 <div className="truncate">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-extrabold text-base text-slate-900">WINGO!</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                    <span className="font-extrabold text-base text-[#FFF8F0]">WINGO!</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#2B0D05] text-[#FF9433] border border-[#5C200E]">
                       POS
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 truncate">إدارة المطعم — المدية</p>
+                  <p className="text-[11px] text-[#E2D3C4] truncate">إدارة المطعم — المدية</p>
                 </div>
               )}
             </div>
@@ -904,7 +898,7 @@ export default function AdminDashboard() {
               type="button"
               onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
               aria-label={isSidebarCollapsed ? 'توسيع القائمة' : 'طي القائمة'}
-              className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center transition-colors shrink-0"
+              className="w-8 h-8 rounded-lg bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#E2D3C4] flex items-center justify-center transition-colors shrink-0"
               title={isSidebarCollapsed ? 'توسيع القائمة' : 'طي القائمة'}
             >
               {isSidebarCollapsed ? (
@@ -916,18 +910,18 @@ export default function AdminDashboard() {
           </div>
 
           {/* Store Status Toggle Banner */}
-          <div className="p-3 border-b border-slate-200">
+          <div className="p-3 border-b border-[#5C200E]">
             <div
               className={`rounded-lg border p-2.5 flex items-center justify-between gap-2 transition-colors ${
                 isStoreOpen
-                  ? 'bg-[#ECFDF5] border-emerald-200 text-[#047857]'
-                  : 'bg-[#FEF2F2] border-red-200 text-[#DC2626]'
+                  ? 'bg-[#10B981]/15 border-[#10B981]/35 text-[#34D399]'
+                  : 'bg-red-950/50 border-red-500/35 text-red-300'
               }`}
             >
               <div className="flex items-center gap-2 truncate">
                 <span
                   className={`w-2 h-2 rounded-full shrink-0 ${
-                    isStoreOpen ? 'bg-emerald-600' : 'bg-red-600'
+                    isStoreOpen ? 'bg-[#10B981]' : 'bg-red-500'
                   }`}
                 />
                 {!isSidebarCollapsed && (
@@ -941,7 +935,7 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={handleToggleStoreStatus}
                 disabled={statusToggling}
-                className="text-[11px] font-bold px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-800 hover:bg-slate-50 transition-colors shrink-0"
+                className="text-[11px] font-bold px-2.5 py-1 rounded-md bg-[#2B0D05] border border-[#5C200E] text-[#FFF8F0] hover:bg-[#4A190B] transition-colors shrink-0"
               >
                 {statusToggling ? '...' : isStoreOpen ? 'إغلاق' : 'فتح'}
               </button>
@@ -949,7 +943,7 @@ export default function AdminDashboard() {
           </div>
 
           {/* Primary Navigation */}
-          <nav data-lenis-prevent className="p-3 space-y-1 flex-1 overflow-y-auto overscroll-contain">
+          <nav data-lenis-prevent className="p-3 space-y-1.5 flex-1 overflow-y-auto overscroll-contain">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -960,8 +954,8 @@ export default function AdminDashboard() {
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-colors ${
                     isActive
-                      ? 'bg-red-600 text-white'
-                      : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+                      ? 'bg-[#FF7A00] text-[#2B0D05]'
+                      : 'text-[#F3E8DC] hover:text-[#FFF8F0] hover:bg-[#4A190B]'
                   }`}
                 >
                   <Icon strokeWidth={1.75} className="w-4 h-4 shrink-0" />
@@ -972,10 +966,10 @@ export default function AdminDashboard() {
                     <span
                       className={`tabular-nums px-2 py-0.5 rounded-md text-[11px] font-extrabold shrink-0 ${
                         isActive
-                          ? 'bg-red-700 text-white'
+                          ? 'bg-[#2B0D05] text-[#FFF8F0]'
                           : item.urgent
-                          ? 'bg-red-50 text-red-600 border border-red-200'
-                          : 'bg-slate-100 text-slate-600'
+                          ? 'bg-[#FF7A00]/20 text-[#FF9433] border border-[#FF7A00]/40'
+                          : 'bg-[#2B0D05] text-[#E2D3C4] border border-[#5C200E]'
                       }`}
                     >
                       {item.badge}
@@ -986,29 +980,29 @@ export default function AdminDashboard() {
             })}
 
             {!isSidebarCollapsed && (
-              <div className="pt-4 mt-4 border-t border-slate-200 space-y-1.5">
-                <div className="text-[11px] font-bold text-slate-400 px-2 pb-1">
+              <div className="pt-4 mt-4 border-t border-[#5C200E] space-y-1.5">
+                <div className="text-[11px] font-bold text-[#E2D3C4]/70 px-2 pb-1">
                   أدوات الكاشير
                 </div>
 
                 <button
                   type="button"
                   onClick={() => handleToggleSound()}
-                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#F3E8DC] text-xs font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     {soundChimeEnabled ? (
-                      <Volume2 strokeWidth={1.75} className="w-4 h-4 text-emerald-700" />
+                      <Volume2 strokeWidth={1.75} className="w-4 h-4 text-[#10B981]" />
                     ) : (
-                      <VolumeX strokeWidth={1.75} className="w-4 h-4 text-slate-400" />
+                      <VolumeX strokeWidth={1.75} className="w-4 h-4 text-[#E2D3C4]/60" />
                     )}
                     <span>صوت الطلبات</span>
                   </div>
                   <span
                     className={`text-[11px] px-2 py-0.5 rounded ${
                       soundChimeEnabled
-                        ? 'bg-[#ECFDF5] text-[#047857]'
-                        : 'bg-slate-200 text-slate-600'
+                        ? 'bg-[#10B981]/15 text-[#34D399]'
+                        : 'bg-[#3D1408] text-[#E2D3C4]'
                     }`}
                   >
                     {soundChimeEnabled ? 'نشط' : 'مكتوم'}
@@ -1018,13 +1012,13 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => handleToggleRawbt(!rawbtDirectPrint)}
-                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#F3E8DC] text-xs font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <Printer
                       strokeWidth={1.75}
                       className={`w-4 h-4 ${
-                        rawbtDirectPrint ? 'text-emerald-700' : 'text-slate-400'
+                        rawbtDirectPrint ? 'text-[#10B981]' : 'text-[#E2D3C4]/60'
                       }`}
                     />
                     <span>RawBT (أندرويد)</span>
@@ -1032,8 +1026,8 @@ export default function AdminDashboard() {
                   <span
                     className={`text-[11px] px-2 py-0.5 rounded ${
                       rawbtDirectPrint
-                        ? 'bg-[#ECFDF5] text-[#047857]'
-                        : 'bg-slate-200 text-slate-600'
+                        ? 'bg-[#10B981]/15 text-[#34D399]'
+                        : 'bg-[#3D1408] text-[#E2D3C4]'
                     }`}
                   >
                     {rawbtDirectPrint ? 'مفعّل' : 'معطل'}
@@ -1044,10 +1038,10 @@ export default function AdminDashboard() {
                   href="/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#F3E8DC] text-xs font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2">
-                    <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+                    <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[#FF7A00]" />
                     <span>معاينة المتجر</span>
                   </div>
                 </a>
@@ -1056,18 +1050,18 @@ export default function AdminDashboard() {
           </nav>
 
           {/* Cashier Profile Footer */}
-          <div className="p-3 border-t border-slate-200 bg-slate-50">
+          <div className="p-3 border-t border-[#5C200E] bg-[#2B0D05]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 overflow-hidden">
-                <div className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-[#3D1408] border border-[#5C200E] flex items-center justify-center text-[#F3E8DC] shrink-0">
                   <User strokeWidth={1.75} className="w-4 h-4" />
                 </div>
                 {!isSidebarCollapsed && (
                   <div className="truncate">
-                    <p className="text-xs font-bold text-slate-900 truncate">
+                    <p className="text-xs font-bold text-[#FFF8F0] truncate">
                       {session.user?.email || 'admin@wingo.dz'}
                     </p>
-                    <p className="text-[11px] text-slate-500">مدير النظام</p>
+                    <p className="text-[11px] text-[#E2D3C4]">مدير النظام</p>
                   </div>
                 )}
               </div>
@@ -1077,7 +1071,7 @@ export default function AdminDashboard() {
                 onClick={handleLogout}
                 aria-label="تسجيل الخروج"
                 title="تسجيل الخروج"
-                className="min-h-[36px] min-w-[36px] rounded-lg bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-500 hover:text-red-600 flex items-center justify-center transition-colors shrink-0"
+                className="min-h-[36px] min-w-[36px] rounded-lg bg-[#3D1408] hover:bg-red-950 border border-[#5C200E] hover:border-red-500/40 text-[#E2D3C4] hover:text-red-300 flex items-center justify-center transition-colors shrink-0"
               >
                 <LogOut strokeWidth={1.75} className="w-4 h-4" />
               </button>
@@ -1145,7 +1139,7 @@ export default function AdminDashboard() {
         {/* ======================================================== */}
         {/* MOBILE / TABLET BOTTOM NAVIGATION BAR (< 1024px)         */}
         {/* ======================================================== */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around safe-bottom">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#3D1408] border-t border-[#5C200E] px-2 py-1.5 flex items-center justify-around safe-bottom">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -1155,20 +1149,20 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={`flex-1 min-h-[48px] py-1 flex flex-col items-center justify-center gap-1 rounded-lg transition-colors relative ${
-                  isActive ? 'text-red-600' : 'text-slate-500 hover:text-slate-900'
+                  isActive ? 'text-[#FF7A00]' : 'text-[#E2D3C4] hover:text-[#FFF8F0]'
                 }`}
               >
                 <div className="relative">
                   <Icon strokeWidth={1.75} className="w-5 h-5" />
                   {item.id === 'orders' && activeOrdersCount > 0 && (
-                    <span className="tabular-nums absolute -top-1.5 -right-2.5 px-1.5 py-0.5 leading-none rounded-full text-[10px] font-extrabold bg-red-600 text-white">
+                    <span className="tabular-nums absolute -top-1.5 -right-2.5 px-1.5 py-0.5 leading-none rounded-full text-[10px] font-extrabold bg-[#FF7A00] text-[#2B0D05]">
                       {activeOrdersCount}
                     </span>
                   )}
                 </div>
                 <span className="text-[11px] font-bold">{item.mobileLabel}</span>
                 {isActive && (
-                  <span className="w-5 h-0.5 rounded-full bg-red-600 absolute bottom-0.5" />
+                  <span className="w-5 h-0.5 rounded-full bg-[#FF7A00] absolute bottom-0.5" />
                 )}
               </button>
             );

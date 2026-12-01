@@ -1,5 +1,5 @@
 // src/admin/components/MenuManager.tsx
-// Module 2: Menu & Availability Manager (Commercial POS Style, Arabic RTL)
+// Module 2: Menu & Availability Manager (WINGO! Storefront Theme, Arabic RTL)
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useLenis } from 'lenis/react';
@@ -222,13 +222,13 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
   return (
     <div className="w-full space-y-4" dir="rtl">
       {/* Header Strip */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Package strokeWidth={1.75} className="w-5 h-5 text-slate-700" />
+          <h2 className="text-base font-bold text-[#FFF8F0] flex items-center gap-2">
+            <Package strokeWidth={1.75} className="w-5 h-5 text-[#FF7A00]" />
             <span>إدارة القائمة وتوفر الأصناف</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#E2D3C4] mt-0.5">
             تحديث فوري للأسعار والصور وحالة التوفر على المتجر.
           </p>
         </div>
@@ -239,7 +239,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
               type="button"
               onClick={onSeedMenu}
               disabled={loading}
-              className="min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs rounded-lg flex items-center gap-2 transition-colors"
+              className="min-h-[44px] px-3.5 bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#F3E8DC] font-bold text-xs rounded-lg flex items-center gap-2 transition-colors"
             >
               <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               <span>مزامنة القائمة الأولية</span>
@@ -251,7 +251,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
             onClick={() =>
               handleOpenAddModal(selectedCategory !== 'all' ? selectedCategory : 'wing_size')
             }
-            className="min-h-[44px] px-4 bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-2 transition-colors"
+            className="min-h-[44px] px-4 bg-[#FF7A00] hover:bg-[#E56D00] text-[#2B0D05] font-extrabold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-2 transition-colors"
           >
             <Plus strokeWidth={1.75} className="w-4 h-4" />
             <span>إضافة صنف</span>
@@ -272,14 +272,16 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                 onClick={() => setSelectedCategory(cat.key)}
                 className={`min-h-[44px] px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-2 border transition-colors ${
                   isActive
-                    ? 'bg-red-600 border-red-600 text-white'
-                    : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                    ? 'bg-[#FF7A00] border-[#FF7A00] text-[#2B0D05]'
+                    : 'bg-[#3D1408] hover:bg-[#4A190B] text-[#F3E8DC] border-[#5C200E]'
                 }`}
               >
                 <span>{cat.label}</span>
                 <span
                   className={`tabular-nums px-1.5 py-0.5 rounded text-[11px] font-extrabold ${
-                    isActive ? 'bg-red-700 text-white' : 'bg-slate-100 text-slate-600'
+                    isActive
+                      ? 'bg-[#2B0D05] text-[#FFF8F0]'
+                      : 'bg-[#2B0D05] text-[#E2D3C4] border border-[#5C200E]'
                   }`}
                 >
                   {count}
@@ -292,21 +294,21 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
         <div className="relative w-full lg:w-72">
           <Search
             strokeWidth={1.75}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#E2D3C4]/70 pointer-events-none"
           />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="بحث في أصناف القائمة..."
-            className="w-full min-h-[44px] pr-10 pl-9 rounded-lg bg-white border border-slate-200 text-slate-900 text-sm placeholder:text-slate-400 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600"
+            className="w-full min-h-[44px] pr-10 pl-9 rounded-lg bg-[#1D0903] border border-[#5C200E] text-[#FFF8F0] text-sm placeholder:text-[#E2D3C4]/50 focus:outline-none focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00]"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="مسح البحث"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 w-7 h-7 flex items-center justify-center rounded-md"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#E2D3C4] hover:text-[#FFF8F0] w-7 h-7 flex items-center justify-center rounded-md"
             >
               <X strokeWidth={1.75} className="w-4 h-4" />
             </button>
@@ -320,26 +322,26 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
             <div
               key={i}
-              className="bg-white border border-slate-200 rounded-xl p-4 animate-pulse space-y-3"
+              className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-4 animate-pulse space-y-3"
             >
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-slate-200 rounded-lg" />
+                <div className="w-12 h-12 bg-[#4A190B] rounded-lg" />
                 <div className="space-y-1.5 flex-1">
-                  <div className="h-4 bg-slate-200 rounded w-3/4" />
-                  <div className="h-3 bg-slate-100 rounded w-1/2" />
+                  <div className="h-4 bg-[#4A190B] rounded w-3/4" />
+                  <div className="h-3 bg-[#2B0D05] rounded w-1/2" />
                 </div>
               </div>
-              <div className="h-10 bg-slate-100 rounded-lg" />
+              <div className="h-10 bg-[#2B0D05] rounded-lg" />
             </div>
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center flex flex-col items-center justify-center">
-          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 mb-3">
+        <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-12 text-center flex flex-col items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-[#2B0D05] border border-[#5C200E] flex items-center justify-center text-[#FF7A00] mb-3">
             <Layers strokeWidth={1.75} className="w-6 h-6" />
           </div>
-          <h3 className="text-sm font-bold text-slate-900 mb-1">لا توجد أصناف مطابقة</h3>
-          <p className="text-xs text-slate-500 mb-4">
+          <h3 className="text-sm font-bold text-[#FFF8F0] mb-1">لا توجد أصناف مطابقة</h3>
+          <p className="text-xs text-[#E2D3C4] mb-4">
             {searchQuery
               ? 'لم يتم العثور على أصناف تطابق البحث المحدد.'
               : 'هذا القسم لا يحتوي على أي أصناف حالياً.'}
@@ -349,7 +351,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
             onClick={() =>
               handleOpenAddModal(selectedCategory !== 'all' ? selectedCategory : 'wing_size')
             }
-            className="min-h-[44px] px-4 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-lg transition-colors"
+            className="min-h-[44px] px-4 bg-[#FF7A00] hover:bg-[#E56D00] text-[#2B0D05] font-extrabold text-xs rounded-lg transition-colors"
           >
             إضافة صنف جديد
           </button>
@@ -361,12 +363,12 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
             return (
               <div
                 key={item.id}
-                className={`bg-white border rounded-xl p-4 flex flex-col justify-between transition-colors ${
-                  isAvailable ? 'border-slate-200' : 'border-slate-200 bg-slate-50/70 opacity-80'
+                className={`bg-[#3D1408] border rounded-xl p-4 flex flex-col justify-between transition-colors ${
+                  isAvailable ? 'border-[#5C200E]' : 'border-[#5C200E]/60 opacity-75'
                 }`}
               >
                 <div className="flex items-start gap-3 mb-3">
-                  <div className="relative w-14 h-14 rounded-lg bg-slate-50 border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                  <div className="relative w-14 h-14 rounded-lg bg-[#2B0D05] border border-[#5C200E] p-1 flex items-center justify-center shrink-0 overflow-hidden">
                     {item.image_url ? (
                       <img
                         src={item.image_url}
@@ -377,26 +379,26 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                         }}
                       />
                     ) : (
-                      <Package strokeWidth={1.75} className="w-6 h-6 text-slate-400" />
+                      <Package strokeWidth={1.75} className="w-6 h-6 text-[#FF7A00]/70" />
                     )}
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-bold text-slate-900 truncate">
+                    <h3 className="text-sm font-bold text-[#FFF8F0] truncate">
                       {item.name_ar || item.name}
                     </h3>
-                    <div className="tabular-nums text-sm font-extrabold text-slate-900 mt-0.5">
+                    <div className="tabular-nums text-sm font-extrabold text-[#FF7A00] mt-0.5">
                       {item.price > 0 ? (
                         <>
                           {item.price.toLocaleString('fr-DZ')}{' '}
-                          <span className="text-xs font-semibold text-slate-500">دج</span>
+                          <span className="text-xs font-semibold text-[#FF9433]">دج</span>
                         </>
                       ) : (
-                        <span className="text-xs font-bold text-emerald-700">مشمول / مجاني</span>
+                        <span className="text-xs font-bold text-[#34D399]">مشمول / مجاني</span>
                       )}
                     </div>
                     {item.description && (
-                      <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                      <p className="text-xs text-[#E2D3C4] line-clamp-1 mt-0.5">
                         {item.description}
                       </p>
                     )}
@@ -404,7 +406,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                 </div>
 
                 {/* Controls */}
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-[#5C200E] flex items-center justify-between gap-2">
                   <button
                     type="button"
                     role="switch"
@@ -412,16 +414,16 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                     onClick={() => onToggleAvailability(item)}
                     className={`min-h-[44px] px-3 rounded-lg border text-xs font-bold flex items-center gap-2 transition-colors ${
                       isAvailable
-                        ? 'bg-[#ECFDF5] border-emerald-200 text-[#047857] hover:bg-emerald-100/70'
-                        : 'bg-[#FEF2F2] border-red-200 text-[#DC2626] hover:bg-red-100/70'
+                        ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#34D399] hover:bg-[#10B981]/25'
+                        : 'bg-red-950/60 border-red-500/40 text-red-300 hover:bg-red-950/80'
                     }`}
                   >
                     <span
                       className={`w-7 h-4 rounded-full p-0.5 flex items-center transition-colors ${
-                        isAvailable ? 'bg-emerald-600 justify-start' : 'bg-red-500 justify-end'
+                        isAvailable ? 'bg-[#10B981] justify-start' : 'bg-red-500 justify-end'
                       }`}
                     >
-                      <span className="w-3 h-3 rounded-full bg-white block" />
+                      <span className="w-3 h-3 rounded-full bg-[#FFF8F0] block" />
                     </span>
                     <span>{isAvailable ? 'متوفر' : 'غير متوفر'}</span>
                   </button>
@@ -432,7 +434,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                       onClick={() => handleOpenEditModal(item)}
                       aria-label="تعديل الصنف"
                       title="تعديل الصنف"
-                      className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 rounded-lg border border-slate-200 transition-colors"
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-[#2B0D05] hover:bg-[#4A190B] text-[#F3E8DC] hover:text-[#FFF8F0] rounded-lg border border-[#5C200E] transition-colors"
                     >
                       <Pencil strokeWidth={1.75} className="w-4 h-4" />
                     </button>
@@ -442,7 +444,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                       onClick={() => setDeleteConfirmId(item.id)}
                       aria-label="حذف الصنف"
                       title="حذف الصنف"
-                      className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 rounded-lg border border-slate-200 hover:border-red-200 transition-colors"
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-[#2B0D05] hover:bg-red-950/60 text-[#E2D3C4] hover:text-red-300 rounded-lg border border-[#5C200E] hover:border-red-500/40 transition-colors"
                     >
                       <Trash2 strokeWidth={1.75} className="w-4 h-4" />
                     </button>
@@ -458,21 +460,21 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
       {isModalOpen && (
         <div
           data-lenis-prevent
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto overscroll-contain"
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overflow-y-auto overscroll-contain"
         >
           <div
-            className="bg-white border border-slate-200 rounded-xl max-w-lg w-full p-5 sm:p-6 space-y-4 my-8 shadow-lg"
+            className="bg-[#3D1408] border border-[#5C200E] rounded-xl max-w-lg w-full p-5 sm:p-6 space-y-4 my-8 shadow-xl"
             dir="rtl"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-900">
+            <div className="flex items-center justify-between border-b border-[#5C200E] pb-3">
+              <h3 className="text-base font-bold text-[#FFF8F0]">
                 {editingItem ? 'تعديل الصنف' : 'إضافة صنف جديد'}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 aria-label="إغلاق"
-                className="min-h-[36px] min-w-[36px] text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 flex items-center justify-center"
+                className="min-h-[36px] min-w-[36px] text-[#E2D3C4] hover:text-[#FFF8F0] rounded-lg hover:bg-[#4A190B] flex items-center justify-center"
               >
                 <X strokeWidth={1.75} className="w-4 h-4" />
               </button>
@@ -480,8 +482,8 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
 
             <form onSubmit={handleSubmitForm} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  اسم الصنف بالعربية <span className="text-red-600">*</span>
+                <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5">
+                  اسم الصنف بالعربية <span className="text-[#FF7A00]">*</span>
                 </label>
                 <input
                   type="text"
@@ -489,17 +491,17 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                   value={formNameAr}
                   onChange={(e) => setFormNameAr(e.target.value)}
                   placeholder="مثال: 9 قطع أجنحة بافالو"
-                  className="w-full min-h-[44px] px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-sm focus:bg-white focus:border-red-600 focus:outline-none"
+                  className="w-full min-h-[44px] px-3.5 bg-[#1D0903] border border-[#5C200E] rounded-lg text-[#FFF8F0] text-sm placeholder:text-[#E2D3C4]/45 focus:border-[#FF7A00] focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">القسم</label>
+                  <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5">القسم</label>
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full min-h-[44px] px-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-sm focus:bg-white focus:border-red-600 focus:outline-none"
+                    className="w-full min-h-[44px] px-3 bg-[#1D0903] border border-[#5C200E] rounded-lg text-[#FFF8F0] text-sm focus:border-[#FF7A00] focus:outline-none"
                   >
                     <option value="wing_size">أحجام الأجنحة</option>
                     <option value="coating_sauce">صوصات الأجنحة</option>
@@ -510,20 +512,20 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">السعر (دج)</label>
+                  <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5">السعر (دج)</label>
                   <input
                     type="number"
                     min="0"
                     step="10"
                     value={formPrice}
                     onChange={(e) => setFormPrice(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-sm tabular-nums focus:bg-white focus:border-red-600 focus:outline-none"
+                    className="w-full min-h-[44px] px-3.5 bg-[#1D0903] border border-[#5C200E] rounded-lg text-[#FFF8F0] text-sm tabular-nums focus:border-[#FF7A00] focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5">
                   الوصف أو الملاحظات (اختياري)
                 </label>
                 <textarea
@@ -531,14 +533,14 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   placeholder="محتويات الوجبة أو مكونات الصوص..."
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-sm focus:bg-white focus:border-red-600 focus:outline-none resize-none"
+                  className="w-full p-3 bg-[#1D0903] border border-[#5C200E] rounded-lg text-[#FFF8F0] text-sm placeholder:text-[#E2D3C4]/45 focus:border-[#FF7A00] focus:outline-none resize-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">صورة الصنف</label>
+                <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5">صورة الصنف</label>
                 <div className="flex items-center gap-3">
-                  <div className="w-16 h-16 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                  <div className="w-16 h-16 rounded-lg bg-[#2B0D05] border border-[#5C200E] flex items-center justify-center overflow-hidden shrink-0">
                     {formImageUrl ? (
                       <img
                         src={formImageUrl}
@@ -546,7 +548,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <ImageIcon strokeWidth={1.75} className="w-6 h-6 text-slate-400" />
+                      <ImageIcon strokeWidth={1.75} className="w-6 h-6 text-[#E2D3C4]/50" />
                     )}
                   </div>
 
@@ -562,9 +564,9 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                       type="button"
                       disabled={isUploadingImage}
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-full min-h-[44px] px-3 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold rounded-lg border border-slate-200 flex items-center justify-center gap-2 transition-colors"
+                      className="w-full min-h-[44px] px-3 bg-[#2B0D05] hover:bg-[#4A190B] text-[#FFF8F0] text-xs font-bold rounded-lg border border-[#5C200E] flex items-center justify-center gap-2 transition-colors"
                     >
-                      <Upload strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+                      <Upload strokeWidth={1.75} className="w-4 h-4 text-[#FF7A00]" />
                       <span>
                         {isUploadingImage ? 'جارٍ المعالجة والرفع...' : 'رفع صورة مضغوطة (WebP)'}
                       </span>
@@ -576,24 +578,24 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
                       onChange={(e) => setFormImageUrl(e.target.value)}
                       dir="ltr"
                       placeholder="/images/wings-crispy-6.png"
-                      className="w-full min-h-[38px] px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-xs font-mono focus:bg-white focus:border-red-600 focus:outline-none"
+                      className="w-full min-h-[38px] px-2.5 bg-[#1D0903] border border-[#5C200E] rounded-lg text-[#FFF8F0] text-xs font-mono focus:border-[#FF7A00] focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
+              <div className="flex items-center gap-2 pt-3 border-t border-[#5C200E]">
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="flex-1 min-h-[44px] bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-lg transition-colors"
+                  className="flex-1 min-h-[44px] bg-[#FF7A00] hover:bg-[#E56D00] disabled:opacity-60 text-[#2B0D05] font-extrabold text-xs sm:text-sm rounded-lg transition-colors"
                 >
                   {formSubmitting ? 'جارٍ الحفظ...' : editingItem ? 'حفظ التعديلات' : 'إضافة الصنف'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="min-h-[44px] px-5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm rounded-lg transition-colors"
+                  className="min-h-[44px] px-5 bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#F3E8DC] font-bold text-xs sm:text-sm rounded-lg transition-colors"
                 >
                   إلغاء
                 </button>
@@ -607,19 +609,19 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
       {deleteConfirmId && (
         <div
           data-lenis-prevent
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overscroll-contain"
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overscroll-contain"
         >
           <div
-            className="bg-white border border-slate-200 rounded-xl max-w-sm w-full p-6 space-y-4 text-right shadow-lg"
+            className="bg-[#3D1408] border border-[#5C200E] rounded-xl max-w-sm w-full p-6 space-y-4 text-right shadow-xl"
             dir="rtl"
           >
-            <div className="w-11 h-11 rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto">
+            <div className="w-11 h-11 rounded-lg bg-red-950/60 border border-red-500/40 text-red-400 flex items-center justify-center mx-auto">
               <Trash2 strokeWidth={1.75} className="w-5 h-5" />
             </div>
 
             <div className="text-center space-y-1">
-              <h4 className="text-base font-bold text-slate-900">تأكيد حذف الصنف</h4>
-              <p className="text-xs text-slate-500">
+              <h4 className="text-base font-bold text-[#FFF8F0]">تأكيد حذف الصنف</h4>
+              <p className="text-xs text-[#E2D3C4]">
                 سيتم حذف هذا الصنف نهائياً من قاعدة بيانات المتجر.
               </p>
             </div>
@@ -639,7 +641,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
               <button
                 type="button"
                 onClick={() => setDeleteConfirmId(null)}
-                className="flex-1 min-h-[44px] bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm rounded-lg transition-colors"
+                className="flex-1 min-h-[44px] bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#F3E8DC] font-bold text-xs sm:text-sm rounded-lg transition-colors"
               >
                 إلغاء
               </button>

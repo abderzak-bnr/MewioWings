@@ -1,5 +1,5 @@
 // src/admin/components/StoreSettings.tsx
-// Module 4: Store & POS Settings (Commercial POS Style, Arabic RTL)
+// Module 4: Store & POS Settings (WINGO! Storefront Theme, Arabic RTL)
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -19,7 +19,7 @@ import {
   generateReceiptHtml,
   getSampleOrderForTestPrint,
   printWithRawBT,
-  printReceiptViaIframe,
+  printThermalReceipt,
   playOrderChime,
 } from '../receiptPrinterHelper';
 
@@ -158,11 +158,11 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
       return;
     }
     const sample = getSampleOrderForTestPrint();
-    const receiptHtml = generateReceiptHtml(sample, []);
     if (rawbtPrint) {
+      const receiptHtml = generateReceiptHtml(sample, []);
       printWithRawBT(receiptHtml);
     } else {
-      printReceiptViaIframe(receiptHtml);
+      printThermalReceipt(sample, []);
     }
   };
 
@@ -193,13 +193,13 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
   return (
     <div className="w-full space-y-4" dir="rtl">
       {/* Header */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Settings strokeWidth={1.75} className="w-5 h-5 text-slate-700" />
+          <h2 className="text-base font-bold text-[#FFF8F0] flex items-center gap-2">
+            <Settings strokeWidth={1.75} className="w-5 h-5 text-[#FF7A00]" />
             <span>إعدادات المتجر ونقاط البيع</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#E2D3C4] mt-0.5">
             إدارة حالة استقبال الطلبات، التسعير، الطابعات الحرارية 80mm وتنبيهات تيليجرام.
           </p>
         </div>
@@ -208,29 +208,29 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="min-h-[44px] px-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-xs rounded-lg flex items-center justify-center gap-2 transition-colors self-start sm:self-auto"
+          className="min-h-[44px] px-4 bg-[#2B0D05] hover:bg-[#4A190B] text-[#FFF8F0] border border-[#5C200E] font-bold text-xs rounded-lg flex items-center justify-center gap-2 transition-colors self-start sm:self-auto"
         >
-          <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+          <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[#FF7A00]" />
           <span>معاينة المتجر</span>
         </a>
       </div>
 
       {(savedMessage || localSavedNotice) && (
-        <div className="bg-[#ECFDF5] border border-emerald-200 rounded-lg p-3 text-xs text-[#047857] font-bold flex items-center gap-2">
+        <div className="bg-[#10B981]/15 border border-[#10B981]/40 rounded-lg p-3 text-xs text-[#34D399] font-bold flex items-center gap-2">
           <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
           <span>{savedMessage || localSavedNotice}</span>
         </div>
       )}
 
       {/* Store Status Toggle */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5">
+      <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Store strokeWidth={1.75} className="w-4 h-4 text-slate-700" />
-              <h3 className="text-sm font-bold text-slate-900">حالة المطعم</h3>
+              <Store strokeWidth={1.75} className="w-4 h-4 text-[#FF7A00]" />
+              <h3 className="text-sm font-bold text-[#FFF8F0]">حالة المطعم</h3>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#E2D3C4]">
               {isStoreOpen
                 ? 'المطعم مفتوح حالياً ويستقبل الطلبات من الزبائن.'
                 : 'المطعم مغلق حالياً ولن يتمكن الزبائن من إرسال طلبات جديدة.'}
@@ -245,16 +245,16 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
             onClick={onToggleStoreStatus}
             className={`min-h-[44px] px-4 rounded-lg border font-bold text-xs sm:text-sm flex items-center justify-center gap-2.5 transition-colors self-start sm:self-auto ${
               isStoreOpen
-                ? 'bg-[#ECFDF5] border-emerald-200 text-[#047857] hover:bg-emerald-100/70'
-                : 'bg-[#FEF2F2] border-red-200 text-[#DC2626] hover:bg-red-100/70'
+                ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#34D399] hover:bg-[#10B981]/25'
+                : 'bg-red-950/60 border-red-500/40 text-red-300 hover:bg-red-950/80'
             }`}
           >
             <span
               className={`w-8 h-5 rounded-full p-0.5 flex items-center transition-colors ${
-                isStoreOpen ? 'bg-emerald-600 justify-start' : 'bg-red-600 justify-end'
+                isStoreOpen ? 'bg-[#10B981] justify-start' : 'bg-red-500 justify-end'
               }`}
             >
-              <span className="w-4 h-4 rounded-full bg-white block" />
+              <span className="w-4 h-4 rounded-full bg-[#FFF8F0] block" />
             </span>
             <span>
               {statusToggling
@@ -268,32 +268,32 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
       </div>
 
       {/* POS Printing & Sound Settings */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+      <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-5 space-y-4">
+        <div className="flex items-center justify-between border-b border-[#5C200E] pb-3 flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <Printer strokeWidth={1.75} className="w-4 h-4 text-slate-700" />
-            <h3 className="text-sm font-bold text-slate-900">إعدادات الطباعة والصوت</h3>
+            <Printer strokeWidth={1.75} className="w-4 h-4 text-[#FF7A00]" />
+            <h3 className="text-sm font-bold text-[#FFF8F0]">إعدادات الطباعة والصوت</h3>
           </div>
 
           <button
             type="button"
             onClick={handleTestPrintAction}
-            className="min-h-[44px] px-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs rounded-lg flex items-center gap-2 transition-colors"
+            className="min-h-[44px] px-4 bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#FFF8F0] font-bold text-xs rounded-lg flex items-center gap-2 transition-colors"
           >
-            <Printer strokeWidth={1.75} className="w-4 h-4 text-slate-600" />
+            <Printer strokeWidth={1.75} className="w-4 h-4 text-[#FF9433]" />
             <span>اختبار الطباعة (80mm)</span>
           </button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {/* RawBT Direct Print */}
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex items-center justify-between gap-3">
+          <div className="bg-[#2B0D05] border border-[#5C200E] rounded-lg p-3.5 flex items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <Smartphone strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#FFF8F0]">
+                <Smartphone strokeWidth={1.75} className="w-4 h-4 text-[#FF9433]" />
                 <span>طباعة مباشرة عبر RawBT (أندرويد)</span>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-[#E2D3C4]">
                 إرسال الوصل مباشرة لتطبيق RawBT عبر البلوتوث أو USB.
               </p>
             </div>
@@ -305,8 +305,8 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
               onClick={handleToggleRawbt}
               className={`min-h-[44px] px-3 rounded-lg border text-xs font-bold shrink-0 transition-colors ${
                 rawbtPrint
-                  ? 'bg-[#ECFDF5] border-emerald-200 text-[#047857]'
-                  : 'bg-white border-slate-200 text-slate-600'
+                  ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#34D399]'
+                  : 'bg-[#3D1408] border-[#5C200E] text-[#E2D3C4]'
               }`}
             >
               {rawbtPrint ? 'مفعّل' : 'معطل'}
@@ -314,13 +314,13 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
           </div>
 
           {/* Auto-print on Accept */}
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex items-center justify-between gap-3">
+          <div className="bg-[#2B0D05] border border-[#5C200E] rounded-lg p-3.5 flex items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <Printer strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#FFF8F0]">
+                <Printer strokeWidth={1.75} className="w-4 h-4 text-[#FF9433]" />
                 <span>طباعة تلقائية عند القبول</span>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-[#E2D3C4]">
                 بدء الطباعة فور الضغط على قبول وبدء التحضير.
               </p>
             </div>
@@ -332,8 +332,8 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
               onClick={handleToggleAutoPrint}
               className={`min-h-[44px] px-3 rounded-lg border text-xs font-bold shrink-0 transition-colors ${
                 autoPrint
-                  ? 'bg-red-50 border-red-200 text-red-600'
-                  : 'bg-white border-slate-200 text-slate-600'
+                  ? 'bg-[#FF7A00]/15 border-[#FF7A00]/50 text-[#FF9433]'
+                  : 'bg-[#3D1408] border-[#5C200E] text-[#E2D3C4]'
               }`}
             >
               {autoPrint ? 'مفعّل' : 'معطل'}
@@ -341,17 +341,17 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
           </div>
 
           {/* Sound Notification */}
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex items-center justify-between gap-3">
+          <div className="bg-[#2B0D05] border border-[#5C200E] rounded-lg p-3.5 flex items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#FFF8F0]">
                 {soundEnabled ? (
-                  <Volume2 strokeWidth={1.75} className="w-4 h-4 text-emerald-700" />
+                  <Volume2 strokeWidth={1.75} className="w-4 h-4 text-[#10B981]" />
                 ) : (
-                  <VolumeX strokeWidth={1.75} className="w-4 h-4 text-slate-400" />
+                  <VolumeX strokeWidth={1.75} className="w-4 h-4 text-[#E2D3C4]/60" />
                 )}
                 <span>صوت تنبيه الطلبات الجديدة</span>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-[#E2D3C4]">
                 تشغيل رنة المطبخ عند وصول طلب جديد.
               </p>
             </div>
@@ -363,8 +363,8 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
               onClick={handleToggleSound}
               className={`min-h-[44px] px-3 rounded-lg border text-xs font-bold shrink-0 transition-colors ${
                 soundEnabled
-                  ? 'bg-[#ECFDF5] border-emerald-200 text-[#047857]'
-                  : 'bg-white border-slate-200 text-slate-600'
+                  ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#34D399]'
+                  : 'bg-[#3D1408] border-[#5C200E] text-[#E2D3C4]'
               }`}
             >
               {soundEnabled ? 'مفعّل' : 'مكتوم'}
@@ -375,15 +375,15 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
 
       {/* Delivery & Pricing + Telegram Form */}
       <form onSubmit={handleFormSubmit} className="space-y-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-            <DollarSign strokeWidth={1.75} className="w-4 h-4 text-slate-700" />
-            <h3 className="text-sm font-bold text-slate-900">التسعير ورسوم التوصيل</h3>
+        <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-5 space-y-4">
+          <div className="flex items-center gap-2 border-b border-[#5C200E] pb-3">
+            <DollarSign strokeWidth={1.75} className="w-4 h-4 text-[#FF7A00]" />
+            <h3 className="text-sm font-bold text-[#FFF8F0]">التسعير ورسوم التوصيل</h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5">
                 رسوم التوصيل (دج)
               </label>
               <div className="relative">
@@ -393,16 +393,16 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
                   step="50"
                   value={deliveryFee}
                   onChange={(e) => setDeliveryFee(Number(e.target.value))}
-                  className="w-full min-h-[44px] pr-3.5 pl-12 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 tabular-nums text-sm focus:bg-white focus:border-red-600 focus:outline-none"
+                  className="w-full min-h-[44px] pr-3.5 pl-12 bg-[#1D0903] border border-[#5C200E] rounded-lg text-[#FFF8F0] tabular-nums text-sm focus:border-[#FF7A00] focus:outline-none"
                 />
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#FF9433]">
                   دج
                 </span>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5">
                 الحد الأدنى للطلب (دج)
               </label>
               <div className="relative">
@@ -412,9 +412,9 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
                   step="100"
                   value={minOrderAmount}
                   onChange={(e) => setMinOrderAmount(Number(e.target.value))}
-                  className="w-full min-h-[44px] pr-3.5 pl-12 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 tabular-nums text-sm focus:bg-white focus:border-red-600 focus:outline-none"
+                  className="w-full min-h-[44px] pr-3.5 pl-12 bg-[#1D0903] border border-[#5C200E] rounded-lg text-[#FFF8F0] tabular-nums text-sm focus:border-[#FF7A00] focus:outline-none"
                 />
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#FF9433]">
                   دج
                 </span>
               </div>
@@ -422,34 +422,34 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+        <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#5C200E] pb-3 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <Send strokeWidth={1.75} className="w-4 h-4 text-slate-700" />
-              <h3 className="text-sm font-bold text-slate-900">إشعارات تيليجرام</h3>
+              <Send strokeWidth={1.75} className="w-4 h-4 text-[#FF7A00]" />
+              <h3 className="text-sm font-bold text-[#FFF8F0]">إشعارات تيليجرام</h3>
             </div>
 
             {onTestTelegram && (
               <button
                 type="button"
                 onClick={onTestTelegram}
-                className="min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs rounded-lg flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] px-3.5 bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#FFF8F0] font-bold text-xs rounded-lg flex items-center gap-1.5 transition-colors"
               >
-                <Send strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-600" />
+                <Send strokeWidth={1.75} className="w-3.5 h-3.5 text-[#FF9433]" />
                 <span>اختبار تيليجرام</span>
               </button>
             )}
           </div>
 
           {telegramTestMessage && (
-            <div className="bg-slate-50 border border-slate-200 text-slate-700 text-xs p-3 rounded-lg font-medium">
+            <div className="bg-[#2B0D05] border border-[#5C200E] text-[#F3E8DC] text-xs p-3 rounded-lg font-medium">
               {telegramTestMessage}
             </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5">
                 توكن البوت (Bot Token)
               </label>
               <input
@@ -458,12 +458,12 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
                 value={telegramBotToken}
                 onChange={(e) => setTelegramBotToken(e.target.value)}
                 placeholder="123456789:ABCdefGHIjklMNOpqrSTUvwxYZ"
-                className="w-full min-h-[44px] px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono text-xs sm:text-sm focus:bg-white focus:border-red-600 focus:outline-none"
+                className="w-full min-h-[44px] px-3.5 bg-[#1D0903] border border-[#5C200E] rounded-lg text-[#FFF8F0] font-mono text-xs sm:text-sm placeholder:text-[#E2D3C4]/40 focus:border-[#FF7A00] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5">
                 معرّف المحادثة (Chat ID)
               </label>
               <input
@@ -472,7 +472,7 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
                 value={telegramChatId}
                 onChange={(e) => setTelegramChatId(e.target.value)}
                 placeholder="987654321"
-                className="w-full min-h-[44px] px-3.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono text-xs sm:text-sm focus:bg-white focus:border-red-600 focus:outline-none"
+                className="w-full min-h-[44px] px-3.5 bg-[#1D0903] border border-[#5C200E] rounded-lg text-[#FFF8F0] font-mono text-xs sm:text-sm placeholder:text-[#E2D3C4]/40 focus:border-[#FF7A00] focus:outline-none"
               />
             </div>
           </div>
@@ -482,7 +482,7 @@ export const StoreSettings: React.FC<StoreSettingsProps> = ({
           <button
             type="submit"
             disabled={isSaving || loading}
-            className="w-full sm:w-auto min-h-[48px] px-6 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold text-sm rounded-lg flex items-center justify-center gap-2 transition-colors"
+            className="w-full sm:w-auto min-h-[48px] px-6 bg-[#FF7A00] hover:bg-[#E56D00] disabled:opacity-60 text-[#2B0D05] font-extrabold text-sm rounded-lg flex items-center justify-center gap-2 transition-colors"
           >
             <Save strokeWidth={1.75} className="w-4 h-4" />
             <span>{isSaving ? 'جارٍ الحفظ...' : 'حفظ الإعدادات'}</span>

@@ -2940,7 +2940,7 @@
     if (window.location.pathname.startsWith('/admin')) {
       document.documentElement.classList.add('is-admin-route');
       var themeMeta = document.querySelector('meta[name="theme-color"]');
-      if (themeMeta) themeMeta.setAttribute('content', '#F8FAFC');
+      if (themeMeta) themeMeta.setAttribute('content', '#2B0D05');
     }
   </script>
   <style>
@@ -2952,9 +2952,9 @@
       overflow-x: clip !important;
       max-width: 100vw !important;
       width: 100% !important;
-      background-color: #F8FAFC !important;
-      background: #F8FAFC !important;
-      color: #0F172A !important;
+      background-color: #2B0D05 !important;
+      background: #2B0D05 !important;
+      color: #FFF8F0 !important;
       scroll-behavior: auto !important;
       overscroll-behavior-y: auto !important;
       box-sizing: border-box !important;
@@ -2968,56 +2968,6 @@
       max-width: 100vw !important;
       overflow-x: clip !important;
       box-sizing: border-box !important;
-    }
-
-    @media print {
-      @page {
-        size: 80mm auto;
-        margin: 0;
-      }
-      html, body, html.is-admin-route, html.is-admin-route body, html.lenis, html.lenis body, .lenis.lenis-smooth {
-        width: 80mm !important;
-        max-width: 80mm !important;
-        min-width: 80mm !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-        color: #000000 !important;
-        overflow: visible !important;
-        height: auto !important;
-        transform: none !important;
-        position: static !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      #customer-storefront,
-      #admin-root > div > *:not(#admin-thermal-print-area),
-      header,
-      nav,
-      button,
-      .no-print {
-        display: none !important;
-        visibility: hidden !important;
-      }
-      #admin-thermal-print-area {
-        display: block !important;
-        visibility: visible !important;
-        position: static !important;
-        width: 78mm !important;
-        max-width: 80mm !important;
-        margin: 0 auto !important;
-        padding: 3mm 2mm 6mm !important;
-        background: #ffffff !important;
-        color: #000000 !important;
-        box-shadow: none !important;
-        page-break-after: avoid !important;
-        page-break-before: avoid !important;
-        break-after: avoid !important;
-        break-before: avoid !important;
-      }
-      #admin-thermal-print-area * {
-        visibility: visible !important;
-      }
     }
   </style>
 </head>

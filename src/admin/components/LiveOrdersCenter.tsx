@@ -1,5 +1,5 @@
 // src/admin/components/LiveOrdersCenter.tsx
-// Module 1: Live Orders Command Center (POS / KDS Style, Arabic RTL)
+// Module 1: Live Orders Command Center (WINGO! Storefront Theme, Arabic RTL)
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useLenis } from 'lenis/react';
@@ -264,7 +264,6 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
     setIsUpdatingStatus((prev) => ({ ...prev, [orderId]: true }));
     try {
       await onUpdateOrderStatus(orderId, nextStatus);
-      // Fast cashier workflow: auto-print thermal receipt on accepting a new order
       if (order.status === 'new' && nextStatus === 'preparing' && autoPrintOnAccept) {
         onPrintOrder(order);
       }
@@ -299,26 +298,25 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
   return (
     <div ref={boardRef} className="w-full space-y-4" dir="rtl">
       {/* Top Toolbar: Search + Auto-print + Audio + Refresh */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-        {/* Instant Search */}
+      <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-3 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         <div className="relative flex-1 min-w-0">
           <Search
             strokeWidth={1.75}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#E2D3C4]/70 pointer-events-none"
           />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="بحث برقم الطلب # أو رقم الهاتف أو الاسم..."
-            className="w-full min-h-[44px] pr-10 pl-9 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:bg-white focus:border-red-600 focus:ring-1 focus:ring-red-600 transition-colors"
+            className="w-full min-h-[44px] pr-10 pl-9 rounded-lg bg-[#1D0903] border border-[#5C200E] text-[#FFF8F0] placeholder:text-[#E2D3C4]/50 text-sm focus:outline-none focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00] transition-colors"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="مسح البحث"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition-colors"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md text-[#E2D3C4] hover:text-[#FFF8F0] hover:bg-[#4A190B] flex items-center justify-center transition-colors"
             >
               <X strokeWidth={1.75} className="w-4 h-4" />
             </button>
@@ -335,18 +333,18 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
               onClick={onToggleAutoPrint}
               className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-bold flex items-center gap-2 transition-colors ${
                 autoPrintOnAccept
-                  ? 'bg-red-50 border-red-200 text-red-700'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  ? 'bg-[#FF7A00]/15 border-[#FF7A00]/50 text-[#FF9433]'
+                  : 'bg-[#2B0D05] border-[#5C200E] text-[#E2D3C4] hover:bg-[#4A190B]'
               }`}
             >
               <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>طباعة تلقائية عند القبول</span>
               <span
                 className={`w-8 h-5 rounded-full p-0.5 transition-colors flex items-center ${
-                  autoPrintOnAccept ? 'bg-red-600 justify-start' : 'bg-slate-300 justify-end'
+                  autoPrintOnAccept ? 'bg-[#FF7A00] justify-start' : 'bg-[#5C200E] justify-end'
                 }`}
               >
-                <span className="w-4 h-4 rounded-full bg-white block" />
+                <span className="w-4 h-4 rounded-full bg-[#FFF8F0] block" />
               </span>
             </button>
           )}
@@ -358,8 +356,8 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
               title={isSoundMuted ? 'تشغيل صوت تنبيه الطلبات' : 'كتم صوت تنبيه الطلبات'}
               className={`min-h-[44px] px-3.5 rounded-lg border flex items-center gap-2 text-xs font-bold transition-colors ${
                 isSoundMuted
-                  ? 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100/70'
+                  ? 'bg-[#2B0D05] border-[#5C200E] text-[#E2D3C4] hover:bg-[#4A190B]'
+                  : 'bg-[#10B981]/15 border-[#10B981]/40 text-[#34D399]'
               }`}
             >
               {isSoundMuted ? (
@@ -379,11 +377,11 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
               onClick={onRefresh}
               aria-label="تحديث الطلبات"
               title="تحديث الطلبات"
-              className="min-h-[44px] min-w-[44px] px-3 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors flex items-center justify-center"
+              className="min-h-[44px] min-w-[44px] px-3 rounded-lg bg-[#2B0D05] border border-[#5C200E] text-[#F3E8DC] hover:text-[#FFF8F0] hover:bg-[#4A190B] transition-colors flex items-center justify-center"
             >
               <RefreshCw
                 strokeWidth={1.75}
-                className={`w-4 h-4 ${loading ? 'animate-spin text-red-600' : ''}`}
+                className={`w-4 h-4 ${loading ? 'animate-spin text-[#FF7A00]' : ''}`}
               />
             </button>
           )}
@@ -393,7 +391,7 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
       {/* 3-Stage Operational Filter Bar + Quick All Toggle */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-          <div className="inline-flex items-center bg-slate-100 border border-slate-200 p-1 rounded-xl gap-1">
+          <div className="inline-flex items-center bg-[#3D1408] border border-[#5C200E] p-1 rounded-xl gap-1">
             {pipelineStages.map((stage) => {
               const isActive = activePipelineTab === stage.id;
               return (
@@ -403,20 +401,20 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                   onClick={() => handleSelectFilter(stage.id)}
                   className={`min-h-[44px] px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap transition-colors ${
                     isActive
-                      ? 'bg-red-600 text-white'
-                      : 'text-slate-700 hover:text-slate-900 hover:bg-white'
+                      ? 'bg-[#FF7A00] text-[#2B0D05]'
+                      : 'text-[#F3E8DC] hover:text-[#FFF8F0] hover:bg-[#4A190B]'
                   }`}
                 >
                   {stage.hasPulse && (
                     <span className="relative flex h-2 w-2 shrink-0">
                       <span
                         className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                          isActive ? 'bg-white' : 'bg-red-600'
+                          isActive ? 'bg-[#2B0D05]' : 'bg-[#FF7A00]'
                         }`}
                       />
                       <span
                         className={`relative inline-flex rounded-full h-2 w-2 ${
-                          isActive ? 'bg-white' : 'bg-red-600'
+                          isActive ? 'bg-[#2B0D05]' : 'bg-[#FF7A00]'
                         }`}
                       />
                     </span>
@@ -424,7 +422,9 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                   <span>{stage.label}</span>
                   <span
                     className={`tabular-nums px-2 py-0.5 rounded-md text-xs font-extrabold ${
-                      isActive ? 'bg-red-700 text-white' : 'bg-white text-slate-700 border border-slate-200'
+                      isActive
+                        ? 'bg-[#2B0D05] text-[#FFF8F0]'
+                        : 'bg-[#2B0D05] text-[#E2D3C4] border border-[#5C200E]'
                     }`}
                   >
                     {stage.count}
@@ -439,16 +439,16 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
             onClick={() => handleSelectFilter('all')}
             className={`min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-bold border flex items-center gap-2 whitespace-nowrap transition-colors ${
               activePipelineTab === 'all'
-                ? 'bg-slate-900 border-slate-900 text-white'
-                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                ? 'bg-[#5C200E] border-[#FF7A00]/60 text-[#FFF8F0]'
+                : 'bg-[#3D1408] border-[#5C200E] text-[#E2D3C4] hover:bg-[#4A190B]'
             }`}
           >
             <span>الكل</span>
             <span
               className={`tabular-nums px-2 py-0.5 rounded-md text-xs font-extrabold ${
                 activePipelineTab === 'all'
-                  ? 'bg-slate-800 text-white'
-                  : 'bg-slate-100 text-slate-600'
+                  ? 'bg-[#2B0D05] text-[#FF9433]'
+                  : 'bg-[#2B0D05] text-[#E2D3C4]'
               }`}
             >
               {counts.all}
@@ -463,28 +463,28 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
-              className="bg-white border border-slate-200 rounded-xl p-4 space-y-4 animate-pulse"
+              className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-4 space-y-4 animate-pulse"
             >
               <div className="flex justify-between items-center">
-                <div className="h-5 bg-slate-200 rounded w-28" />
-                <div className="h-6 bg-slate-200 rounded-md w-20" />
+                <div className="h-5 bg-[#4A190B] rounded w-28" />
+                <div className="h-6 bg-[#4A190B] rounded-md w-20" />
               </div>
-              <div className="h-4 bg-slate-100 rounded w-3/4" />
-              <div className="h-24 bg-slate-50 rounded-lg border border-slate-100" />
-              <div className="flex gap-2 pt-2 border-t border-slate-100">
-                <div className="h-11 bg-slate-200 rounded-lg flex-1" />
-                <div className="h-11 bg-slate-100 rounded-lg w-24" />
+              <div className="h-4 bg-[#2B0D05] rounded w-3/4" />
+              <div className="h-24 bg-[#2B0D05] rounded-lg border border-[#5C200E]" />
+              <div className="flex gap-2 pt-2 border-t border-[#5C200E]">
+                <div className="h-11 bg-[#4A190B] rounded-lg flex-1" />
+                <div className="h-11 bg-[#2B0D05] rounded-lg w-24" />
               </div>
             </div>
           ))}
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center flex flex-col items-center justify-center">
-          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 mb-3">
+        <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-12 text-center flex flex-col items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-[#2B0D05] border border-[#5C200E] flex items-center justify-center text-[#FF7A00] mb-3">
             <ShoppingBag strokeWidth={1.75} className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900 mb-1">لا توجد طلبات مطابقة</h3>
-          <p className="text-xs text-slate-500 max-w-sm">
+          <h3 className="text-base font-bold text-[#FFF8F0] mb-1">لا توجد طلبات مطابقة</h3>
+          <p className="text-xs text-[#E2D3C4] max-w-sm">
             {searchQuery
               ? 'لا توجد نتائج تطابق رقم الطلب أو رقم الهاتف المدخل.'
               : 'ستظهر الطلبات الجديدة هنا فور وصولها مع التنبيه الصوتي.'}
@@ -496,7 +496,7 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                 setSearchQuery('');
                 handleSelectFilter('all');
               }}
-              className="mt-4 min-h-[44px] px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+              className="mt-4 min-h-[44px] px-4 rounded-lg bg-[#FF7A00] hover:bg-[#E56D00] text-[#2B0D05] text-xs font-extrabold transition-colors"
             >
               عرض كل الطلبات
             </button>
@@ -516,18 +516,17 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
             const cleanPhone = (order.customer_phone || '').replace(/[\s\-\.\(\)]/g, '');
             const orderType = getOrderTypeInfo(order);
 
-            // Semantic Status Badge Styling (Subtle Tints Only)
             let badgeText = 'جديد';
-            let badgeClasses = 'bg-[#FEF2F2] text-[#DC2626] border-red-200';
+            let badgeClasses = 'bg-[#FF7A00]/15 text-[#FF9433] border-[#FF7A00]/45';
             if (order.status === 'preparing') {
               badgeText = 'قيد التحضير';
-              badgeClasses = 'bg-[#EFF6FF] text-[#1D4ED8] border-blue-200';
+              badgeClasses = 'bg-[#F59E0B]/15 text-[#FBBF24] border-[#F59E0B]/40';
             } else if (order.status === 'completed' || order.status === 'delivering') {
               badgeText = order.status === 'delivering' ? 'في التوصيل' : 'مكتمل';
-              badgeClasses = 'bg-[#ECFDF5] text-[#047857] border-emerald-200';
+              badgeClasses = 'bg-[#10B981]/15 text-[#34D399] border-[#10B981]/40';
             } else if (order.status === 'cancelled') {
               badgeText = 'ملغى';
-              badgeClasses = 'bg-slate-100 text-slate-600 border-slate-200';
+              badgeClasses = 'bg-[#2B0D05] text-[#D4C7BA] border-[#5C200E]';
             }
 
             const isActionLoading = !!isUpdatingStatus[orderId];
@@ -537,37 +536,37 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
               <article
                 key={orderId}
                 data-order-id={orderId}
-                className={`order-ticket-card bg-white rounded-xl border flex flex-col justify-between transition-colors ${
-                  isNewOrder ? 'border-red-300 ring-1 ring-red-100' : 'border-slate-200'
+                className={`order-ticket-card bg-[#3D1408] rounded-xl border flex flex-col justify-between transition-colors ${
+                  isNewOrder ? 'border-[#FF7A00]' : 'border-[#5C200E]'
                 }`}
               >
                 <div>
                   {/* Header Row: #OrderNum, Elapsed Time, Order Type Badge, Status Pill */}
-                  <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                  <div className="px-4 py-3 border-b border-[#5C200E] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       {isNewOrder && (
-                        <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-[#FF7A00] shrink-0" />
                       )}
                       <span
                         dir="ltr"
-                        className="tabular-nums text-base font-extrabold text-slate-900 tracking-tight"
+                        className="tabular-nums text-base font-extrabold text-[#FFF8F0] tracking-tight"
                       >
                         #{order.order_number || order.id}
                       </span>
-                      <span className="tabular-nums text-xs font-semibold text-slate-500 flex items-center gap-1">
-                        <Clock strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="tabular-nums text-xs font-semibold text-[#E2D3C4] flex items-center gap-1">
+                        <Clock strokeWidth={1.75} className="w-3.5 h-3.5 text-[#E2D3C4]/70" />
                         <span>{relativeTime}</span>
-                        <span className="text-slate-300">•</span>
+                        <span className="text-[#5C200E]">•</span>
                         <span>{timeFormatted}</span>
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#2B0D05] text-[#F3E8DC] border border-[#5C200E]">
                         {orderType.isDelivery ? (
-                          <Truck strokeWidth={1.75} className="w-3 h-3 text-slate-500" />
+                          <Truck strokeWidth={1.75} className="w-3 h-3 text-[#FF9433]" />
                         ) : (
-                          <Store strokeWidth={1.75} className="w-3 h-3 text-slate-500" />
+                          <Store strokeWidth={1.75} className="w-3 h-3 text-[#FF9433]" />
                         )}
                         <span>{orderType.label}</span>
                       </span>
@@ -581,10 +580,10 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                   </div>
 
                   {/* Concise Customer Strip */}
-                  <div className="px-4 py-2.5 bg-slate-50/70 border-b border-slate-100 text-xs space-y-1">
+                  <div className="px-4 py-2.5 bg-[#2B0D05]/60 border-b border-[#5C200E] text-xs space-y-1">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1.5 font-bold text-slate-900 min-w-0">
-                        <User strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <div className="flex items-center gap-1.5 font-bold text-[#FFF8F0] min-w-0">
+                        <User strokeWidth={1.75} className="w-3.5 h-3.5 text-[#FF9433] shrink-0" />
                         <span className="truncate">{order.customer_name || 'زبون WINGO!'}</span>
                       </div>
 
@@ -592,19 +591,19 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                         <a
                           href={`tel:${cleanPhone}`}
                           dir="ltr"
-                          className="tabular-nums inline-flex items-center gap-1 font-bold text-slate-700 hover:text-red-600 transition-colors"
+                          className="tabular-nums inline-flex items-center gap-1 font-bold text-[#FF9433] hover:text-[#FF7A00] transition-colors"
                         >
-                          <Phone strokeWidth={1.75} className="w-3.5 h-3.5 text-slate-400" />
+                          <Phone strokeWidth={1.75} className="w-3.5 h-3.5" />
                           <span>{order.customer_phone}</span>
                         </a>
                       )}
                     </div>
 
                     {orderType.isDelivery && (
-                      <div className="flex items-start gap-1.5 text-slate-600">
+                      <div className="flex items-start gap-1.5 text-[#E2D3C4]">
                         <MapPin
                           strokeWidth={1.75}
-                          className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5"
+                          className="w-3.5 h-3.5 text-[#E2D3C4]/70 shrink-0 mt-0.5"
                         />
                         <span className="leading-snug">
                           {order.customer_address || 'توصيل محلي — المدية'}
@@ -613,10 +612,10 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                     )}
 
                     {order.notes && (
-                      <div className="flex items-start gap-1.5 text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-md mt-1.5 font-medium">
+                      <div className="flex items-start gap-1.5 text-[#FBBF24] bg-[#F59E0B]/10 border border-[#F59E0B]/30 px-2.5 py-1.5 rounded-md mt-1.5 font-medium">
                         <AlertCircle
                           strokeWidth={1.75}
-                          className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600"
+                          className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#F59E0B]"
                         />
                         <span>{order.notes}</span>
                       </div>
@@ -675,30 +674,30 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                       return (
                         <div
                           key={idx}
-                          className="pb-2.5 border-b border-slate-100 last:border-0 last:pb-0"
+                          className="pb-2.5 border-b border-[#5C200E]/70 last:border-0 last:pb-0"
                         >
                           <div className="flex items-baseline justify-between gap-2">
-                            <div className="text-sm font-bold text-slate-900 leading-snug">
-                              <span className="tabular-nums text-red-600 font-extrabold me-1.5">
+                            <div className="text-sm font-bold text-[#FFF8F0] leading-snug">
+                              <span className="tabular-nums text-[#FF7A00] font-extrabold me-1.5">
                                 {qty} ×
                               </span>
                               <span>{it.title || it.boxCode || it.name || 'وجبة أجنحة'}</span>
                             </div>
-                            <span className="tabular-nums text-xs font-bold text-slate-600 shrink-0">
+                            <span className="tabular-nums text-xs font-bold text-[#E2D3C4] shrink-0">
                               {lineTotal.toLocaleString('fr-DZ')} دج
                             </span>
                           </div>
 
                           {(it.wingsCount || sauce || it.spiceTitle || it.includesSummary || dipsStr || sidesStr) && (
-                            <div className="mt-1.5 ps-3 border-s-2 border-slate-200 text-xs text-slate-600 space-y-0.5">
+                            <div className="mt-1.5 ps-3 border-s-2 border-[#5C200E] text-xs text-[#E2D3C4] space-y-0.5">
                               {it.wingsCount && (
                                 <div className="tabular-nums">الحجم: {it.wingsCount} قطع أجنحة</div>
                               )}
                               {sauce && (
                                 <div>
-                                  الصوص: <span className="font-semibold text-slate-800">{sauce}</span>
+                                  الصوص: <span className="font-semibold text-[#FFF8F0]">{sauce}</span>
                                   {it.spiceTitle && (
-                                    <span className="text-slate-500"> ({it.spiceTitle})</span>
+                                    <span className="text-[#FF9433]"> ({it.spiceTitle})</span>
                                   )}
                                 </div>
                               )}
@@ -714,15 +713,14 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                 </div>
 
                 {/* Sticky Card Footer: Total + 1-Tap Actions */}
-                <div className="px-4 py-3 bg-slate-50/70 border-t border-slate-200 rounded-b-xl space-y-2.5">
+                <div className="px-4 py-3 bg-[#4A190B] border-t border-[#5C200E] rounded-b-xl space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-500">الإجمالي المطلوب</span>
-                    <span className="tabular-nums text-base font-extrabold text-slate-900">
+                    <span className="text-xs font-semibold text-[#E2D3C4]">الإجمالي المطلوب</span>
+                    <span className="tabular-nums text-base font-extrabold text-[#FF7A00]">
                       {Number(order.total || 0).toLocaleString('fr-DZ')} دج
                     </span>
                   </div>
 
-                  {/* 1-Tap Actions */}
                   <div className="flex items-center gap-2">
                     {order.status === 'new' && (
                       <>
@@ -730,7 +728,7 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                           type="button"
                           disabled={isActionLoading}
                           onClick={(e) => handleStatusProgression(order, 'preparing', e.currentTarget)}
-                          className="flex-1 min-h-[44px] px-3 bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                          className="flex-1 min-h-[44px] px-3 bg-[#FF7A00] hover:bg-[#E56D00] disabled:opacity-60 text-[#2B0D05] font-extrabold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <ChefHat strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                           <span>قبول وبدء التحضير</span>
@@ -742,9 +740,9 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                             animateButtonPress(e.currentTarget);
                             onPrintOrder(order);
                           }}
-                          className="min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                          className="min-h-[44px] px-3.5 bg-[#2B0D05] hover:bg-[#3D1408] border border-[#5C200E] text-[#FFF8F0] font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                         >
-                          <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-slate-600" />
+                          <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[#FF9433]" />
                           <span>طباعة</span>
                         </button>
 
@@ -753,7 +751,7 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                           onClick={() => setCancelModalOrder(order)}
                           aria-label="إلغاء الطلب"
                           title="إلغاء الطلب"
-                          className="min-h-[44px] min-w-[44px] bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-500 hover:text-red-600 rounded-lg flex items-center justify-center transition-colors"
+                          className="min-h-[44px] min-w-[44px] bg-[#2B0D05] hover:bg-red-950/60 border border-[#5C200E] hover:border-red-500/40 text-[#E2D3C4] hover:text-red-300 rounded-lg flex items-center justify-center transition-colors"
                         >
                           <XCircle strokeWidth={1.75} className="w-4 h-4" />
                         </button>
@@ -766,7 +764,7 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                           type="button"
                           disabled={isActionLoading}
                           onClick={(e) => handleStatusProgression(order, 'completed', e.currentTarget)}
-                          className="flex-1 min-h-[44px] px-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                          className="flex-1 min-h-[44px] px-3 bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-[#052E16] font-extrabold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                           <span>تم التجهيز / إكمال</span>
@@ -778,9 +776,9 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                             animateButtonPress(e.currentTarget);
                             onPrintOrder(order);
                           }}
-                          className="min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                          className="min-h-[44px] px-3.5 bg-[#2B0D05] hover:bg-[#3D1408] border border-[#5C200E] text-[#FFF8F0] font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                         >
-                          <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-slate-600" />
+                          <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[#FF9433]" />
                           <span>إعادة طباعة</span>
                         </button>
 
@@ -789,7 +787,7 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                           onClick={() => setCancelModalOrder(order)}
                           aria-label="إلغاء الطلب"
                           title="إلغاء الطلب"
-                          className="min-h-[44px] min-w-[44px] bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-500 hover:text-red-600 rounded-lg flex items-center justify-center transition-colors"
+                          className="min-h-[44px] min-w-[44px] bg-[#2B0D05] hover:bg-red-950/60 border border-[#5C200E] hover:border-red-500/40 text-[#E2D3C4] hover:text-red-300 rounded-lg flex items-center justify-center transition-colors"
                         >
                           <XCircle strokeWidth={1.75} className="w-4 h-4" />
                         </button>
@@ -802,7 +800,7 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                           type="button"
                           disabled={isActionLoading}
                           onClick={(e) => handleStatusProgression(order, 'completed', e.currentTarget)}
-                          className="flex-1 min-h-[44px] px-3 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                          className="flex-1 min-h-[44px] px-3 bg-[#10B981] hover:bg-[#059669] disabled:opacity-60 text-[#052E16] font-extrabold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                           <span>تأكيد الإكمال</span>
@@ -814,9 +812,9 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                             animateButtonPress(e.currentTarget);
                             onPrintOrder(order);
                           }}
-                          className="min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                          className="min-h-[44px] px-3.5 bg-[#2B0D05] hover:bg-[#3D1408] border border-[#5C200E] text-[#FFF8F0] font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                         >
-                          <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-slate-600" />
+                          <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[#FF9433]" />
                           <span>إعادة طباعة</span>
                         </button>
                       </>
@@ -829,9 +827,9 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
                           animateButtonPress(e.currentTarget);
                           onPrintOrder(order);
                         }}
-                        className="w-full min-h-[44px] px-3.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                        className="w-full min-h-[44px] px-3.5 bg-[#2B0D05] hover:bg-[#3D1408] border border-[#5C200E] text-[#FFF8F0] font-bold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                       >
-                        <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-slate-600" />
+                        <Printer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[#FF9433]" />
                         <span>إعادة طباعة الوصل</span>
                       </button>
                     )}
@@ -847,21 +845,21 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
       {cancelModalOrder && (
         <div
           data-lenis-prevent
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overscroll-contain"
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overscroll-contain"
         >
           <div
-            className="bg-white border border-slate-200 rounded-xl max-w-sm w-full p-6 space-y-4 text-right shadow-lg"
+            className="bg-[#3D1408] border border-[#5C200E] rounded-xl max-w-sm w-full p-6 space-y-4 text-right shadow-xl"
             dir="rtl"
           >
-            <div className="w-11 h-11 rounded-lg bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto">
+            <div className="w-11 h-11 rounded-lg bg-red-950/60 border border-red-500/40 text-red-400 flex items-center justify-center mx-auto">
               <XCircle strokeWidth={1.75} className="w-5 h-5" />
             </div>
 
             <div className="text-center space-y-1">
-              <h4 className="text-base font-bold text-slate-900 tabular-nums">
+              <h4 className="text-base font-bold text-[#FFF8F0] tabular-nums">
                 تأكيد إلغاء الطلب #{cancelModalOrder.order_number || cancelModalOrder.id}
               </h4>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#E2D3C4]">
                 سيتم نقل الطلب إلى حالة ملغى ولن يتم احتسابه ضمن مبيعات اليوم.
               </p>
             </div>
@@ -877,7 +875,7 @@ export const LiveOrdersCenter: React.FC<LiveOrdersCenterProps> = ({
               <button
                 type="button"
                 onClick={() => setCancelModalOrder(null)}
-                className="flex-1 min-h-[44px] bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm rounded-lg transition-colors"
+                className="flex-1 min-h-[44px] bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#F3E8DC] font-bold text-xs sm:text-sm rounded-lg transition-colors"
               >
                 تراجع
               </button>

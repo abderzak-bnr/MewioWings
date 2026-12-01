@@ -1,5 +1,5 @@
 // src/admin/components/SalesAnalytics.tsx
-// Module 3: Executive Daily Sales & Top Items Breakdown (Arabic RTL)
+// Module 3: Executive Daily Sales & Top Items Breakdown (WINGO! Storefront Theme, Arabic RTL)
 
 import React, { useMemo, useState, useRef } from 'react';
 import {
@@ -194,7 +194,7 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
     return Object.values(map);
   }, [orders]);
 
-  // Today's hourly revenue dataset (10:00 -> 23:00 or active window)
+  // Today's hourly revenue dataset
   const hourlyData = useMemo(() => {
     const todayKey = toLocalDateKey(new Date());
     const currentHour = new Date().getHours();
@@ -278,24 +278,24 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
       {/* Executive KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {/* KPI 1: Today's Revenue + Yesterday Comparison */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+        <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="text-xs font-bold text-slate-500">مبيعات اليوم</span>
-            <div className="w-8 h-8 rounded-lg bg-red-50 border border-red-100 text-red-600 flex items-center justify-center shrink-0">
+            <span className="text-xs font-bold text-[#E2D3C4]">مبيعات اليوم</span>
+            <div className="w-8 h-8 rounded-lg bg-[#FF7A00]/15 border border-[#FF7A00]/35 text-[#FF7A00] flex items-center justify-center shrink-0">
               <DollarSign strokeWidth={1.75} className="w-4 h-4" />
             </div>
           </div>
 
-          <div className="tabular-nums text-2xl font-extrabold text-slate-900 tracking-tight">
+          <div className="tabular-nums text-2xl font-extrabold text-[#FFF8F0] tracking-tight">
             {displayKpis.todayRevenue.toLocaleString('fr-DZ')}{' '}
-            <span className="text-xs font-bold text-slate-500">دج</span>
+            <span className="text-xs font-bold text-[#FF9433]">دج</span>
           </div>
 
-          <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+          <div className="mt-2.5 pt-2.5 border-t border-[#5C200E] flex items-center justify-between text-xs">
             {kpis.revenueDiffPct !== null ? (
               <span
                 className={`tabular-nums inline-flex items-center gap-1 font-bold ${
-                  kpis.revenueDiffPct >= 0 ? 'text-emerald-700' : 'text-red-600'
+                  kpis.revenueDiffPct >= 0 ? 'text-[#34D399]' : 'text-red-400'
                 }`}
               >
                 {kpis.revenueDiffPct >= 0 ? (
@@ -309,69 +309,69 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
                 <span>مقارنة بالأمس</span>
               </span>
             ) : (
-              <span className="tabular-nums text-slate-500 font-medium">
+              <span className="tabular-nums text-[#E2D3C4] font-medium">
                 الأمس: {kpis.yesterdayRevenue.toLocaleString('fr-DZ')} دج
               </span>
             )}
-            <span className="tabular-nums text-slate-400 font-semibold">
+            <span className="tabular-nums text-[#F3E8DC] font-semibold">
               {kpis.todayOrdersCount} طلب
             </span>
           </div>
         </div>
 
         {/* KPI 2: Active Orders */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+        <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="text-xs font-bold text-slate-500">الطلبات النشطة</span>
-            <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+            <span className="text-xs font-bold text-[#E2D3C4]">الطلبات النشطة</span>
+            <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#FBBF24] flex items-center justify-center shrink-0">
               <Clock strokeWidth={1.75} className="w-4 h-4" />
             </div>
           </div>
 
-          <div className="tabular-nums text-2xl font-extrabold text-slate-900 tracking-tight">
+          <div className="tabular-nums text-2xl font-extrabold text-[#FFF8F0] tracking-tight">
             {displayKpis.activeOrders}{' '}
-            <span className="text-xs font-bold text-slate-500">طلب</span>
+            <span className="text-xs font-bold text-[#E2D3C4]">طلب</span>
           </div>
 
-          <div className="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-500 font-medium">
+          <div className="mt-2.5 pt-2.5 border-t border-[#5C200E] text-xs text-[#E2D3C4] font-medium">
             طلبات جديدة أو قيد التحضير حالياً
           </div>
         </div>
 
         {/* KPI 3: Completed Orders */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+        <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="text-xs font-bold text-slate-500">الطلبات المكتملة</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <span className="text-xs font-bold text-[#E2D3C4]">الطلبات المكتملة</span>
+            <div className="w-8 h-8 rounded-lg bg-[#10B981]/15 border border-[#10B981]/35 text-[#34D399] flex items-center justify-center shrink-0">
               <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
             </div>
           </div>
 
-          <div className="tabular-nums text-2xl font-extrabold text-slate-900 tracking-tight">
+          <div className="tabular-nums text-2xl font-extrabold text-[#FFF8F0] tracking-tight">
             {displayKpis.completedOrders}{' '}
-            <span className="text-xs font-bold text-slate-500">طلب</span>
+            <span className="text-xs font-bold text-[#E2D3C4]">طلب</span>
           </div>
 
-          <div className="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-500 font-medium">
+          <div className="mt-2.5 pt-2.5 border-t border-[#5C200E] text-xs text-[#E2D3C4] font-medium">
             إجمالي الطلبات المنجزة والمسلمة
           </div>
         </div>
 
         {/* KPI 4: Average Order Value */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+        <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="text-xs font-bold text-slate-500">متوسط قيمة الطلب</span>
-            <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+            <span className="text-xs font-bold text-[#E2D3C4]">متوسط قيمة الطلب</span>
+            <div className="w-8 h-8 rounded-lg bg-[#2B0D05] border border-[#5C200E] text-[#F3E8DC] flex items-center justify-center shrink-0">
               <ShoppingBag strokeWidth={1.75} className="w-4 h-4" />
             </div>
           </div>
 
-          <div className="tabular-nums text-2xl font-extrabold text-slate-900 tracking-tight">
+          <div className="tabular-nums text-2xl font-extrabold text-[#FFF8F0] tracking-tight">
             {displayKpis.avgOrderValue.toLocaleString('fr-DZ')}{' '}
-            <span className="text-xs font-bold text-slate-500">دج</span>
+            <span className="text-xs font-bold text-[#FF9433]">دج</span>
           </div>
 
-          <div className="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-500 font-medium">
+          <div className="mt-2.5 pt-2.5 border-t border-[#5C200E] text-xs text-[#E2D3C4] font-medium">
             متوسط السلة عبر كافة الطلبات الصالحة
           </div>
         </div>
@@ -379,14 +379,14 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
 
       {/* Minimal Sales & Top Items Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Revenue Bar Chart (Monochrome Slate + Single #DC2626 Accent) */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+        {/* Revenue Bar Chart (Warm Espresso Slate + Single #FF7A00 Accent) */}
+        <div className="lg:col-span-2 bg-[#3D1408] border border-[#5C200E] rounded-xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
-              <BarChart3 strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
+              <BarChart3 strokeWidth={1.75} className="w-4 h-4 text-[#FF7A00]" />
               <div>
-                <h3 className="text-sm font-bold text-slate-900">أداء المبيعات</h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="text-sm font-bold text-[#FFF8F0]">أداء المبيعات</h3>
+                <p className="text-xs text-[#E2D3C4]">
                   {chartMode === 'daily'
                     ? 'الإيرادات اليومية خلال آخر 7 أيام (دج)'
                     : 'الإيرادات بالساعة لطلبات اليوم (دج)'}
@@ -394,14 +394,14 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
               </div>
             </div>
 
-            <div className="inline-flex items-center bg-slate-100 border border-slate-200 p-1 rounded-lg self-start sm:self-auto">
+            <div className="inline-flex items-center bg-[#2B0D05] border border-[#5C200E] p-1 rounded-lg self-start sm:self-auto">
               <button
                 type="button"
                 onClick={() => setChartMode('daily')}
                 className={`min-h-[36px] px-3 rounded-md text-xs font-bold transition-colors ${
                   chartMode === 'daily'
-                    ? 'bg-white text-slate-900 border border-slate-200'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#FF7A00] text-[#2B0D05]'
+                    : 'text-[#E2D3C4] hover:text-[#FFF8F0]'
                 }`}
               >
                 آخر 7 أيام
@@ -411,8 +411,8 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
                 onClick={() => setChartMode('hourly')}
                 className={`min-h-[36px] px-3 rounded-md text-xs font-bold transition-colors ${
                   chartMode === 'hourly'
-                    ? 'bg-white text-slate-900 border border-slate-200'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#FF7A00] text-[#2B0D05]'
+                    : 'text-[#E2D3C4] hover:text-[#FFF8F0]'
                 }`}
               >
                 حسب الساعة (اليوم)
@@ -423,33 +423,32 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
           <div className="w-full h-64 sm:h-72" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={activeChartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#5C200E" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  stroke="#64748B"
+                  stroke="#E2D3C4"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: '#E2E8F0' }}
+                  axisLine={{ stroke: '#5C200E' }}
                 />
                 <YAxis
-                  stroke="#64748B"
+                  stroke="#E2D3C4"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(val) => (val >= 1000 ? `${Math.round(val / 1000)}k` : String(val))}
                 />
                 <Tooltip
-                  cursor={{ fill: '#F1F5F9' }}
+                  cursor={{ fill: 'rgba(255, 122, 0, 0.08)' }}
                   contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #E2E8F0',
+                    backgroundColor: '#2B0D05',
+                    border: '1px solid #5C200E',
                     borderRadius: '8px',
-                    color: '#0F172A',
+                    color: '#FFF8F0',
                     fontSize: '12px',
                     fontFamily: 'Cairo, sans-serif',
                     direction: 'rtl',
                     textAlign: 'right',
-                    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
                   }}
                   formatter={(value: any, _name: any, item: any) => [
                     `${Number(value).toLocaleString('fr-DZ')} دج (${item?.payload?.ordersCount || 0} طلب)`,
@@ -463,7 +462,7 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
                   {activeChartData.map((entry, idx) => (
                     <Cell
                       key={`bar-${idx}`}
-                      fill={entry.isCurrent ? '#DC2626' : '#94A3B8'}
+                      fill={entry.isCurrent ? '#FF7A00' : '#7C4B38'}
                     />
                   ))}
                 </Bar>
@@ -473,18 +472,18 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
         </div>
 
         {/* Top 5 Requested Meals / Sizes */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+        <div className="bg-[#3D1408] border border-[#5C200E] rounded-xl p-4 sm:p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <Award strokeWidth={1.75} className="w-4 h-4 text-slate-500" />
-                <h3 className="text-sm font-bold text-slate-900">الأكثر طلباً</h3>
+                <Award strokeWidth={1.75} className="w-4 h-4 text-[#F59E0B]" />
+                <h3 className="text-sm font-bold text-[#FFF8F0]">الأكثر طلباً</h3>
               </div>
-              <span className="text-xs font-semibold text-slate-500">أعلى 5 أصناف</span>
+              <span className="text-xs font-semibold text-[#E2D3C4]">أعلى 5 أصناف</span>
             </div>
 
             {topSellingItems.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-500">
+              <div className="py-12 text-center text-xs text-[#E2D3C4]">
                 لا توجد بيانات مبيعات مسجلة حتى الآن
               </div>
             ) : (
@@ -496,26 +495,26 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
                         <span
                           className={`tabular-nums w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-extrabold shrink-0 ${
                             item.rank === 1
-                              ? 'bg-red-600 text-white'
-                              : 'bg-slate-100 text-slate-700 border border-slate-200'
+                              ? 'bg-[#FF7A00] text-[#2B0D05]'
+                              : 'bg-[#2B0D05] text-[#F3E8DC] border border-[#5C200E]'
                           }`}
                         >
                           {item.rank}
                         </span>
-                        <span className="font-bold text-slate-900 truncate">{item.name}</span>
+                        <span className="font-bold text-[#FFF8F0] truncate">{item.name}</span>
                       </div>
                       <div className="tabular-nums text-left shrink-0">
-                        <span className="font-extrabold text-slate-900">{item.qty} طلب</span>
-                        <span className="text-slate-500 ms-1.5">
+                        <span className="font-extrabold text-[#FFF8F0]">{item.qty} طلب</span>
+                        <span className="text-[#E2D3C4] ms-1.5">
                           • {item.revenue.toLocaleString('fr-DZ')} دج
                         </span>
                       </div>
                     </div>
 
-                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="w-full h-1.5 bg-[#2B0D05] rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
-                          item.rank === 1 ? 'bg-red-600' : 'bg-slate-700'
+                          item.rank === 1 ? 'bg-[#FF7A00]' : 'bg-[#F59E0B]/70'
                         }`}
                         style={{ width: `${item.percentage}%` }}
                       />
@@ -526,7 +525,7 @@ export const SalesAnalytics: React.FC<SalesAnalyticsProps> = ({ orders, menuItem
             )}
           </div>
 
-          <div className="mt-5 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+          <div className="mt-5 pt-3 border-t border-[#5C200E] text-[11px] text-[#E2D3C4]">
             يتم احتساب الإيرادات واستبعاد الطلبات الملغاة تلقائياً
           </div>
         </div>

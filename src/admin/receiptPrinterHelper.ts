@@ -195,6 +195,8 @@ export function generateReceiptHtml(order: any, menuList: any[] = []): string {
       color: #000000;
       font-size: 12px;
       line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
@@ -427,61 +429,66 @@ export function printWithRawBT(receiptHtml: string): void {
 }
 
 /**
- * Isolated Hidden Iframe Printing for Desktop/Kiosk/iOS Safari browsers.
- * Uses safe in-viewport styling (no negative coordinates, no focus zoom).
+ * Isolated Hidden Iframe Thermal Receipt Printer (Desktop, Tablet & Mobile safe).
+ * Never calls main-window window.print() or iframe.focus(), preventing viewport shrinking/zooming on print or cancel.
  */
-export function printReceiptViaIframe(receiptHtml: string): void {
+export function printThermalReceipt(orderOrHtml: any, menuList: any[] = []): void {
+  const receiptHtml =
+    typeof orderOrHtml === 'string'
+      ? orderOrHtml
+      : generateReceiptHtml(orderOrHtml, menuList);
+
+  if (!receiptHtml) return;
+
   // Remove any pre-existing receipt iframe
   const oldIframe = document.getElementById('wingo-thermal-receipt-iframe');
   if (oldIframe) {
     try {
       oldIframe.remove();
-    } catch (e) {}
+    } catch {}
   }
 
   const iframe = document.createElement('iframe');
   iframe.id = 'wingo-thermal-receipt-iframe';
-
-  // Safe in-viewport styling (zero-size, hidden, non-negative coords to avoid iOS viewport scroll shifts)
   iframe.style.position = 'fixed';
-  iframe.style.top = '0';
-  iframe.style.left = '0';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
   iframe.style.width = '0';
   iframe.style.height = '0';
   iframe.style.border = '0';
+  iframe.style.visibility = 'hidden';
   iframe.style.opacity = '0';
   iframe.style.pointerEvents = 'none';
-  iframe.style.visibility = 'hidden';
-  iframe.style.zIndex = '-1';
   iframe.setAttribute('aria-hidden', 'true');
   iframe.setAttribute('tabindex', '-1');
 
   document.body.appendChild(iframe);
 
   let cleanedUp = false;
+  let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+
   const cleanup = () => {
     if (cleanedUp) return;
     cleanedUp = true;
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    try {
+      iframe.contentWindow?.removeEventListener('afterprint', cleanup);
+    } catch {}
     try {
       iframe.remove();
-    } catch (e) {}
+    } catch {}
   };
 
-  // Remove reliably on afterprint from iframe or parent window
   try {
-    iframe.contentWindow?.addEventListener('afterprint', cleanup);
-  } catch (e) {}
-  try {
-    window.addEventListener('afterprint', cleanup, { once: true });
-  } catch (e) {}
+    iframe.contentWindow?.addEventListener('afterprint', cleanup, { once: true });
+  } catch {}
 
-  // Fallback removal timeout (since iOS Safari/Chrome does not always fire afterprint reliably)
-  const fallbackTimer = setTimeout(cleanup, 4000);
+  // Safe fallback cleanup if browser omits afterprint (common on mobile WebKit)
+  fallbackTimer = setTimeout(cleanup, 15000);
 
-  const doc = iframe.contentWindow?.document;
+  const doc = iframe.contentDocument || iframe.contentWindow?.document;
   if (!doc) {
     cleanup();
-    clearTimeout(fallbackTimer);
     return;
   }
 
@@ -489,17 +496,49 @@ export function printReceiptViaIframe(receiptHtml: string): void {
   doc.write(receiptHtml);
   doc.close();
 
-  // Trigger printing once content & fonts settle (300ms)
-  setTimeout(() => {
+  const waitForResourcesAndPrint = async () => {
     try {
-      // DO NOT call iframe.contentWindow?.focus() - calling focus() on a hidden iframe causes iOS WebKit to auto-zoom and shift the viewport!
-      iframe.contentWindow?.print();
+      const fontsReady = doc.fonts?.ready
+        ? doc.fonts.ready.catch(() => undefined)
+        : Promise.resolve();
+
+      const imgs = Array.from(doc.images || []);
+      const imgsReady = Promise.all(
+        imgs.map((img) =>
+          img.complete
+            ? Promise.resolve()
+            : new Promise<void>((resolve) => {
+                img.addEventListener('load', () => resolve(), { once: true });
+                img.addEventListener('error', () => resolve(), { once: true });
+              })
+        )
+      );
+
+      // Race against a 450ms settle budget so printing stays instantaneous even offline
+      await Promise.race([
+        Promise.all([fontsReady, imgsReady]),
+        new Promise((resolve) => setTimeout(resolve, 450)),
+      ]);
+
+      await new Promise((resolve) => setTimeout(resolve, 60));
+
+      if (!cleanedUp && iframe.contentWindow) {
+        iframe.contentWindow.print();
+      }
     } catch (err) {
       console.error('Thermal receipt print error:', err);
       cleanup();
-      clearTimeout(fallbackTimer);
     }
-  }, 300);
+  };
+
+  waitForResourcesAndPrint();
+}
+
+/**
+ * Backward-compatible alias for isolated iframe printing.
+ */
+export function printReceiptViaIframe(receiptHtml: string): void {
+  printThermalReceipt(receiptHtml);
 }
 
 /**
