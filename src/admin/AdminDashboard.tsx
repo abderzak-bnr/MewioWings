@@ -26,6 +26,8 @@ import {
   Check,
   Database,
   Tag,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { gsap, useGSAP } from '../lib/gsap';
 import { createDemoOrders } from '../lib/demo-data';
@@ -59,6 +61,7 @@ export default function AdminDashboard() {
 
   // Authentication State (Server-side JWT HttpOnly Cookie)
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
@@ -894,20 +897,40 @@ export default function AdminDashboard() {
 
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-[#121721] mb-1.5 flex items-center gap-1.5">
+              <label
+                htmlFor="adminPasswordInput"
+                className="block text-xs font-bold text-[#121721] mb-1.5 flex items-center gap-1.5"
+              >
                 <Lock strokeWidth={1.75} className="w-3.5 h-3.5 text-[#4B5563]" />
                 <span>كلمة مرور الإدارة</span>
               </label>
-              <input
-                type="password"
-                required
-                autoFocus
-                dir="ltr"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#F8F7F4] border border-[#D6D3CD] text-[#121721] text-sm placeholder:text-[#4B5563]/60 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C] transition-colors"
-              />
+              <div className="relative flex items-center">
+                <input
+                  id="adminPasswordInput"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoFocus
+                  autoComplete="current-password"
+                  dir="ltr"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full min-h-[44px] pl-3.5 pr-12 rounded-lg bg-[#F8F7F4] border border-[#D6D3CD] text-[#121721] text-sm placeholder:text-[#4B5563]/60 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C] transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  className="absolute right-1.5 min-h-[36px] min-w-[36px] rounded-md text-[#4B5563] hover:text-[#121721] hover:bg-[#E5E7EB]/60 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff strokeWidth={1.75} className="w-4 h-4" />
+                  ) : (
+                    <Eye strokeWidth={1.75} className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
               <p className="text-[11px] text-[#4B5563] mt-1.5">
                 محمي بجلسة خادم مشفرة (HttpOnly JWT).
               </p>

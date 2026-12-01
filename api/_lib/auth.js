@@ -6,24 +6,17 @@ import crypto from 'node:crypto';
 
 export const ADMIN_COOKIE_NAME = 'wingo_admin_token';
 
-const DEV_FALLBACK_PASSWORD = 'wingo-admin-2026';
-const DEV_FALLBACK_JWT_SECRET = 'wingo-local-dev-jwt-secret-change-in-production';
+export const DEV_FALLBACK_PASSWORD = 'wingo2026';
+const FALLBACK_JWT_SECRET = 'wingo-local-dev-jwt-secret-change-in-production';
 
 export function getJwtSecretBytes() {
-  const rawSecret =
-    process.env.JWT_SECRET ||
-    (process.env.NODE_ENV !== 'production' ? DEV_FALLBACK_JWT_SECRET : DEV_FALLBACK_JWT_SECRET);
-  if (!process.env.JWT_SECRET && process.env.NODE_ENV === 'production') {
-    console.warn('[security] JWT_SECRET env var is not set; using fallback secret.');
-  }
+  const rawSecret = String(process.env.JWT_SECRET || '').trim() || FALLBACK_JWT_SECRET;
   return new TextEncoder().encode(rawSecret);
 }
 
 export function getExpectedAdminPassword() {
-  if (!process.env.ADMIN_PASSWORD && process.env.NODE_ENV === 'production') {
-    console.warn('[security] ADMIN_PASSWORD env var is not set; using fallback password.');
-  }
-  return process.env.ADMIN_PASSWORD || DEV_FALLBACK_PASSWORD;
+  const envPass = String(process.env.ADMIN_PASSWORD || '').trim();
+  return envPass || DEV_FALLBACK_PASSWORD;
 }
 
 export function verifyPasswordTimingSafe(inputPassword, expectedPassword) {
