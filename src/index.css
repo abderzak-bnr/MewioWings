@@ -300,8 +300,8 @@ html[dir="rtl"] .skeleton-box::after {
 }
 
 /* ==========================================================
-   ADMIN ROUTE LAYOUT CONTAINMENT & STOREFRONT THEME TOKENS
-   Matches WINGO! storefront espresso/orange identity and prevents overflow
+   ADMIN ROUTE LAYOUT CONTAINMENT, PALETTE & VISIBLE SCROLLBAR
+   Warm off-white #F8F7F4 workspace, bounded desktop shell, visible 8px scrollbar
    ========================================================== */
 html.is-admin-route,
 html.is-admin-route body {
@@ -311,30 +311,54 @@ html.is-admin-route body {
   overflow-x: clip !important;
   max-width: 100vw !important;
   width: 100% !important;
-  background-color: #2B0D05 !important;
-  background: #2B0D05 !important;
-  color: #FFF8F0 !important;
+  background-color: #F8F7F4 !important;
+  background: #F8F7F4 !important;
+  color: #121721 !important;
   scroll-behavior: auto !important;
   overscroll-behavior-y: auto !important;
   box-sizing: border-box !important;
 }
 
+@media (min-width: 1024px) {
+  html.is-admin-route,
+  html.is-admin-route body {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+}
+
+html.is-admin-route,
+html.is-admin-route * {
+  scrollbar-width: thin !important;
+  scrollbar-color: #CBD5E1 #F8F7F4 !important;
+  -ms-overflow-style: auto !important;
+}
+
+html.is-admin-route ::-webkit-scrollbar {
+  display: block !important;
+  width: 8px !important;
+  height: 8px !important;
+}
+
 html.is-admin-route ::-webkit-scrollbar-track {
-  background: #2B0D05;
+  background: #F8F7F4 !important;
 }
 
 html.is-admin-route ::-webkit-scrollbar-thumb {
-  background: #5C200E;
+  background: #CBD5E1 !important;
+  border-radius: 9999px !important;
 }
 
 html.is-admin-route ::-webkit-scrollbar-thumb:hover {
-  background: #FF7A00;
+  background: #94A3B8 !important;
 }
 
 html.is-admin-route #admin-root {
   display: block !important;
   width: 100% !important;
   max-width: 100vw !important;
+  height: 100%;
   overflow-x: clip !important;
   box-sizing: border-box !important;
 }

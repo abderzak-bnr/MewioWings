@@ -156,9 +156,9 @@
       position: relative;
     }
 
-    /* Hide scrollbars */
-    ::-webkit-scrollbar { display: none; }
-    * { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Hide scrollbars inside customer storefront only (preserve visible desktop scrollbar in /admin) */
+    #customer-storefront ::-webkit-scrollbar { display: none; }
+    #customer-storefront * { -ms-overflow-style: none; scrollbar-width: none; }
 
     /* ==========================================================
        TOP NAVIGATION BAR
@@ -2940,7 +2940,7 @@
     if (window.location.pathname.startsWith('/admin')) {
       document.documentElement.classList.add('is-admin-route');
       var themeMeta = document.querySelector('meta[name="theme-color"]');
-      if (themeMeta) themeMeta.setAttribute('content', '#2B0D05');
+      if (themeMeta) themeMeta.setAttribute('content', '#F8F7F4');
     }
   </script>
   <style>
@@ -2952,12 +2952,20 @@
       overflow-x: clip !important;
       max-width: 100vw !important;
       width: 100% !important;
-      background-color: #2B0D05 !important;
-      background: #2B0D05 !important;
-      color: #FFF8F0 !important;
+      background-color: #F8F7F4 !important;
+      background: #F8F7F4 !important;
+      color: #121721 !important;
       scroll-behavior: auto !important;
       overscroll-behavior-y: auto !important;
       box-sizing: border-box !important;
+    }
+    @media (min-width: 1024px) {
+      html.is-admin-route,
+      html.is-admin-route body {
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        overflow: hidden !important;
+      }
     }
     html.is-admin-route #customer-storefront {
       display: none !important;
@@ -2966,8 +2974,30 @@
       display: block !important;
       width: 100% !important;
       max-width: 100vw !important;
+      height: 100%;
       overflow-x: clip !important;
       box-sizing: border-box !important;
+    }
+    html.is-admin-route,
+    html.is-admin-route * {
+      scrollbar-width: thin !important;
+      scrollbar-color: #CBD5E1 #F8F7F4 !important;
+      -ms-overflow-style: auto !important;
+    }
+    html.is-admin-route ::-webkit-scrollbar {
+      display: block !important;
+      width: 8px !important;
+      height: 8px !important;
+    }
+    html.is-admin-route ::-webkit-scrollbar-track {
+      background: #F8F7F4 !important;
+    }
+    html.is-admin-route ::-webkit-scrollbar-thumb {
+      background: #CBD5E1 !important;
+      border-radius: 9999px !important;
+    }
+    html.is-admin-route ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8 !important;
     }
   </style>
 </head>

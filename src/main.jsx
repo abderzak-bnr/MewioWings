@@ -29,25 +29,25 @@ if (path.startsWith('/admin')) {
         <Suspense fallback={
           <div style={{
             minHeight: '100vh',
-            backgroundColor: '#2B0D05',
+            backgroundColor: '#F8F7F4',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontFamily: "'Cairo', sans-serif",
-            color: '#FFF8F0',
+            color: '#121721',
             direction: 'rtl'
           }}>
             <div style={{ textAlign: 'center' }}>
               <div style={{
                 width: '40px',
                 height: '40px',
-                border: '3px solid #5C200E',
-                borderTopColor: '#FF7A00',
+                border: '3px solid #E5E7EB',
+                borderTopColor: '#C2410C',
                 borderRadius: '50%',
                 animation: 'spin 0.8s linear infinite',
                 margin: '0 auto 14px'
               }} />
-              <div style={{ fontSize: '14px', fontWeight: 700, color: '#FFF8F0' }}>جارٍ تحميل لوحة التحكم...</div>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: '#121721' }}>جارٍ تحميل لوحة التحكم...</div>
             </div>
           </div>
         }>

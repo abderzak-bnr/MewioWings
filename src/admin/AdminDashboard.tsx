@@ -1,5 +1,5 @@
 // src/admin/AdminDashboard.tsx
-// WINGO! Restaurant Operations & POS Command Center (Arabic RTL)
+// WINGO! Restaurant Operations & POS Command Center (Warm Commercial Palette, Arabic RTL)
 
 import React, { useState, useEffect, useRef } from 'react';
 import { ReactLenis, type LenisRef } from 'lenis/react';
@@ -17,15 +17,18 @@ import {
   VolumeX,
   Printer,
   RefreshCw,
-  AlertCircle,
+  AlertTriangle,
   Lock,
   Mail,
   User,
   ChevronLeft,
   ChevronRight,
   UtensilsCrossed,
+  Check,
+  Database,
 } from 'lucide-react';
 import { gsap, useGSAP } from '../lib/gsap';
+import { createDemoOrders } from '../lib/demo-data';
 
 import { LiveOrdersCenter } from './components/LiveOrdersCenter';
 import { MenuManager, MenuItem } from './components/MenuManager';
@@ -53,9 +56,12 @@ export default function AdminDashboard() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  // Orders State
+  // Live Orders State & Demo Preview Mode (never overwrites real DB orders)
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState<boolean>(false);
+  const [demoMode, setDemoMode] = useState<boolean>(false);
+  const [demoOrders, setDemoOrders] = useState<any[]>(() => createDemoOrders());
+  const userToggledDemoRef = useRef<boolean>(false);
 
   // Menu State
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -103,8 +109,8 @@ export default function AdminDashboard() {
     }
   });
 
-  // Lenis + GSAP Ticker Sync
   const lenisRef = useRef<LenisRef>(null);
+  const mainScrollRef = useRef<HTMLElement>(null);
   const tabPanelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -123,8 +129,9 @@ export default function AdminDashboard() {
     };
   }, []);
 
-  // Scroll to top when changing tab
+  // Reset scroll cleanly on tab switch for both bounded desktop <main> and mobile window
   useEffect(() => {
+    mainScrollRef.current?.scrollTo({ top: 0 });
     lenisRef.current?.lenis?.scrollTo(0, { immediate: true });
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0 });
@@ -206,6 +213,9 @@ export default function AdminDashboard() {
               duration: 8000,
             });
             setOrders((prev) => [payload.new, ...prev]);
+            if (!userToggledDemoRef.current) {
+              setDemoMode(false);
+            }
           } else if (payload.eventType === 'UPDATE') {
             setOrders((prev) =>
               prev.map((o) => (o.id === payload.new.id ? payload.new : o))
@@ -236,7 +246,9 @@ export default function AdminDashboard() {
       if (error) throw error;
       toast.success('تم تسجيل الدخول بنجاح');
     } catch (err: any) {
-      setAuthError(err.message || 'تعذر تسجيل الدخول. يرجى التحقق من البريد الإلكتروني وكلمة المرور.');
+      setAuthError(
+        err.message || 'تعذر تسجيل الدخول. يرجى التحقق من البريد الإلكتروني وكلمة المرور.'
+      );
       toast.error('فشل تسجيل الدخول');
     } finally {
       setAuthLoading(false);
@@ -251,6 +263,18 @@ export default function AdminDashboard() {
     } catch (err: any) {
       console.error('Logout error:', err);
     }
+  };
+
+  const handleToggleDemoMode = () => {
+    userToggledDemoRef.current = true;
+    const next = !demoMode;
+    if (next) {
+      setDemoOrders(createDemoOrders());
+      toast.info('تم تفعيل وضع البيانات التجريبية للمعاينة');
+    } else {
+      toast.info('تم الرجوع إلى الطلبات الحية من قاعدة البيانات');
+    }
+    setDemoMode(next);
   };
 
   // Sound Toggle Handler
@@ -295,7 +319,7 @@ export default function AdminDashboard() {
     }
   };
 
-  // Thermal Receipt Printing Handler (Isolated hidden iframe only; never prints main window)
+  // Isolated Hidden-Iframe Thermal Receipt Printing (never alters main dashboard viewport)
   const handlePrintOrder = (order: any) => {
     if (!order) return;
 
@@ -309,7 +333,6 @@ export default function AdminDashboard() {
     printThermalReceipt(order, menuItems);
   };
 
-  // Test Print Handler
   const handleTestPrint = () => {
     const sampleOrder = getSampleOrderForTestPrint();
     handlePrintOrder(sampleOrder);
@@ -326,6 +349,9 @@ export default function AdminDashboard() {
         .order('created_at', { ascending: false });
       if (!error && data) {
         setOrders(data);
+        if (data.length === 0 && !userToggledDemoRef.current) {
+          setDemoMode(true);
+        }
       }
     } catch (err) {
       console.error('Error fetching orders:', err);
@@ -335,6 +361,22 @@ export default function AdminDashboard() {
   };
 
   const handleUpdateOrderStatus = async (orderId: number | string, newStatus: string) => {
+    const statusMap: Record<string, string> = {
+      new: 'طلب جديد',
+      preparing: 'قيد التحضير',
+      completed: 'مكتمل',
+      cancelled: 'ملغى',
+    };
+
+    // If in Demo Mode, update local demo orders only (never mutate live Supabase DB)
+    if (demoMode || String(orderId).startsWith('demo-')) {
+      setDemoOrders((prev) =>
+        prev.map((o) => (String(o.id) === String(orderId) ? { ...o, status: newStatus } : o))
+      );
+      toast.success(`(معاينة) تم تحديث الحالة: ${statusMap[newStatus] || newStatus}`);
+      return;
+    }
+
     try {
       const { error } = await supabase
         .from('orders')
@@ -345,12 +387,6 @@ export default function AdminDashboard() {
         setOrders((prev) =>
           prev.map((o) => (String(o.id) === String(orderId) ? { ...o, status: newStatus } : o))
         );
-        const statusMap: Record<string, string> = {
-          new: 'جديد',
-          preparing: 'قيد التحضير',
-          completed: 'مكتمل',
-          cancelled: 'ملغى',
-        };
         toast.success(`تم تحديث حالة الطلب: ${statusMap[newStatus] || newStatus}`);
       } else {
         toast.error('تعذر تحديث حالة الطلب: ' + error.message);
@@ -598,17 +634,18 @@ export default function AdminDashboard() {
     }
   };
 
-  const newOrdersCount = orders.filter((o) => o.status === 'new').length;
-  const activeOrdersCount = orders.filter(
+  const effectiveOrders = demoMode ? demoOrders : orders;
+  const newOrdersCount = effectiveOrders.filter((o) => o.status === 'new').length;
+  const activeOrdersCount = effectiveOrders.filter(
     (o) => o.status === 'new' || o.status === 'preparing'
   ).length;
   const isStoreOpen = settings.is_open !== false;
 
   const toasterThemeOptions = {
     style: {
-      background: '#3D1408',
-      border: '1px solid #5C200E',
-      color: '#FFF8F0',
+      background: '#FFFFFF',
+      border: '1.5px solid #D6D3CD',
+      color: '#121721',
       fontFamily: 'Cairo, sans-serif',
     },
   };
@@ -618,49 +655,49 @@ export default function AdminDashboard() {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-[#2B0D05] flex flex-col items-center justify-center p-4 text-[#FFF8F0] font-['Cairo'] select-none"
+        className="min-h-screen bg-[#F8F7F4] flex flex-col items-center justify-center p-4 text-[#121721] font-['Cairo'] select-none"
       >
         <div className="flex flex-col items-center gap-3">
-          <RefreshCw strokeWidth={1.75} className="w-6 h-6 text-[#FF7A00] animate-spin" />
-          <div className="text-sm font-bold text-[#F3E8DC]">جارٍ تحميل لوحة التحكم...</div>
+          <RefreshCw strokeWidth={1.75} className="w-6 h-6 text-[#C2410C] animate-spin" />
+          <div className="text-sm font-bold text-[#121721]">جارٍ تحميل لوحة التحكم...</div>
         </div>
       </div>
     );
   }
 
-  // 2. Authentication Screen (Matched to WINGO! Storefront Espresso & Orange Identity)
+  // 2. Authentication Screen (Warm-Neutral Canvas #F8F7F4 + Elevated #FFFFFF Card)
   if (!session) {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-[#2B0D05] flex items-center justify-center p-4 font-['Cairo'] text-[#FFF8F0] overflow-x-clip max-w-[100vw] w-full box-border"
+        className="min-h-screen bg-[#F8F7F4] flex items-center justify-center p-4 font-['Cairo'] text-[#121721] overflow-x-clip max-w-[100vw] w-full box-border"
       >
         <Toaster position="top-center" dir="rtl" toastOptions={toasterThemeOptions} />
 
-        <div className="w-full max-w-md bg-[#3D1408] border border-[#5C200E] rounded-2xl p-6 sm:p-8 shadow-lg">
+        <div className="w-full max-w-md bg-[#FFFFFF] border-[1.5px] border-[#D6D3CD] shadow-[0_2px_8px_rgba(18,23,33,0.07)] rounded-xl p-6 sm:p-8">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#FF7A00] text-[#2B0D05] mb-3">
-              <UtensilsCrossed strokeWidth={1.75} className="w-6 h-6" />
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#1F2937] text-[#FFFFFF] mb-3">
+              <UtensilsCrossed strokeWidth={1.75} className="w-6 h-6 text-[#C2410C]" />
             </div>
-            <h1 className="text-xl font-extrabold text-[#FFF8F0] tracking-tight">
-              WINGO! <span className="text-[#FF7A00] font-bold text-base">POS</span>
+            <h1 className="text-xl font-extrabold text-[#121721] tracking-tight">
+              WINGO! <span className="text-[#C2410C] font-bold text-base">POS</span>
             </h1>
-            <p className="text-xs text-[#E2D3C4] mt-1">
+            <p className="text-xs text-[#4B5563] mt-1">
               لوحة إدارة الطلبات والعمليات — المدية
             </p>
           </div>
 
           {authError && (
-            <div className="mb-4 p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs flex items-center gap-2 font-medium">
-              <AlertCircle strokeWidth={1.75} className="w-4 h-4 shrink-0 text-red-400" />
+            <div className="mb-4 p-3 rounded-lg bg-[#FEE2E2] border border-[#FCA5A5] text-[#B91C1C] text-xs flex items-center gap-2 font-bold">
+              <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[#DC2626]" />
               <span className="leading-relaxed">{authError}</span>
             </div>
           )}
 
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5 flex items-center gap-1.5">
-                <Mail strokeWidth={1.75} className="w-3.5 h-3.5 text-[#E2D3C4]" />
+              <label className="block text-xs font-bold text-[#121721] mb-1.5 flex items-center gap-1.5">
+                <Mail strokeWidth={1.75} className="w-3.5 h-3.5 text-[#4B5563]" />
                 <span>البريد الإلكتروني</span>
               </label>
               <input
@@ -670,13 +707,13 @@ export default function AdminDashboard() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@wingo.dz"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#1D0903] border border-[#5C200E] text-[#FFF8F0] text-sm placeholder:text-[#E2D3C4]/45 focus:outline-none focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00] transition-colors"
+                className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#F8F7F4] border border-[#D6D3CD] text-[#121721] text-sm placeholder:text-[#4B5563]/60 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C] transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#F3E8DC] mb-1.5 flex items-center gap-1.5">
-                <Lock strokeWidth={1.75} className="w-3.5 h-3.5 text-[#E2D3C4]" />
+              <label className="block text-xs font-bold text-[#121721] mb-1.5 flex items-center gap-1.5">
+                <Lock strokeWidth={1.75} className="w-3.5 h-3.5 text-[#4B5563]" />
                 <span>كلمة المرور</span>
               </label>
               <input
@@ -686,14 +723,14 @@ export default function AdminDashboard() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#1D0903] border border-[#5C200E] text-[#FFF8F0] text-sm placeholder:text-[#E2D3C4]/45 focus:outline-none focus:border-[#FF7A00] focus:ring-1 focus:ring-[#FF7A00] transition-colors"
+                className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#F8F7F4] border border-[#D6D3CD] text-[#121721] text-sm placeholder:text-[#4B5563]/60 focus:outline-none focus:bg-[#FFFFFF] focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C] transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full min-h-[48px] mt-2 rounded-xl bg-[#FF7A00] hover:bg-[#E56D00] disabled:opacity-60 text-[#2B0D05] font-extrabold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[48px] mt-2 rounded-lg bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 text-[#FFFFFF] font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               {authLoading ? (
                 <>
@@ -709,12 +746,12 @@ export default function AdminDashboard() {
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-[#5C200E] text-center">
+          <div className="mt-6 pt-4 border-t border-[#E5E7EB] text-center">
             <a
               href="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E2D3C4] hover:text-[#FF7A00] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4B5563] hover:text-[#121721] transition-colors"
             >
               <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5" />
               <span>معاينة المتجر</span>
@@ -762,7 +799,7 @@ export default function AdminDashboard() {
     },
   ];
 
-  // 3. Main Unified WINGO! Storefront-Matched POS Operations Shell
+  // 3. Bounded Desktop Shell (h-[100dvh] flex overflow-hidden on lg:) + Native Scrollable <main>
   return (
     <ReactLenis
       ref={lenisRef}
@@ -776,22 +813,22 @@ export default function AdminDashboard() {
     >
       <div
         dir="rtl"
-        className="min-h-screen bg-[#2B0D05] text-[#FFF8F0] font-['Cairo'] flex flex-col lg:flex-row overflow-x-clip max-w-[100vw] w-full box-border selection:bg-[#FF7A00] selection:text-[#2B0D05]"
+        className="min-h-screen lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[#F8F7F4] text-[#121721] font-['Cairo'] flex flex-col lg:flex-row overflow-x-clip max-w-[100vw] w-full box-border selection:bg-[#C2410C] selection:text-[#FFFFFF]"
       >
         <Toaster position="top-center" dir="rtl" toastOptions={toasterThemeOptions} />
 
         {/* ======================================================== */}
         {/* MOBILE / TABLET TOP BAR (< 1024px)                       */}
         {/* ======================================================== */}
-        <header className="lg:hidden sticky top-0 z-40 bg-[#3D1408] border-b border-[#5C200E] px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+        <header className="lg:hidden sticky top-0 z-40 bg-[#1F2937] text-[#F9FAFB] border-b border-[#374151] px-3 sm:px-4 py-2 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#FF7A00] flex items-center justify-center text-[#2B0D05] shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#C2410C] flex items-center justify-center text-[#FFFFFF] shrink-0">
               <UtensilsCrossed strokeWidth={1.75} className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm text-[#FFF8F0]">WINGO!</span>
-                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#2B0D05] text-[#FF9433] border border-[#5C200E]">
+                <span className="font-extrabold text-sm text-[#FFFFFF]">WINGO!</span>
+                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#374151] text-[#D1D5DB]">
                   POS
                 </span>
               </div>
@@ -799,13 +836,13 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={handleToggleStoreStatus}
                 disabled={statusToggling}
-                className="flex items-center gap-1.5 text-[11px] font-bold text-[#E2D3C4] hover:text-[#FFF8F0]"
+                className="flex items-center gap-1.5 text-[11px] font-bold text-[#D1D5DB] hover:text-[#FFFFFF]"
               >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    isStoreOpen ? 'bg-[#10B981]' : 'bg-red-500'
-                  }`}
-                />
+                {isStoreOpen ? (
+                  <Check strokeWidth={2} className="w-3 h-3 text-[#16A34A]" />
+                ) : (
+                  <AlertTriangle strokeWidth={1.75} className="w-3 h-3 text-[#DC2626]" />
+                )}
                 <span>{isStoreOpen ? 'المطعم مفتوح' : 'المطعم مغلق'}</span>
               </button>
             </div>
@@ -814,13 +851,27 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
+              onClick={handleToggleDemoMode}
+              aria-label="تبديل البيانات التجريبية"
+              title="تبديل البيانات التجريبية"
+              className={`min-h-[44px] min-w-[44px] rounded-lg border flex items-center justify-center transition-colors ${
+                demoMode
+                  ? 'bg-[#C2410C] border-[#C2410C] text-[#FFFFFF]'
+                  : 'bg-[#374151] border-[#4B5563] text-[#D1D5DB]'
+              }`}
+            >
+              <Database strokeWidth={1.75} className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => handleToggleSound()}
               aria-label={soundChimeEnabled ? 'كتم صوت التنبيه' : 'تشغيل صوت التنبيه'}
               title={soundChimeEnabled ? 'كتم صوت التنبيه' : 'تشغيل صوت التنبيه'}
               className={`min-h-[44px] min-w-[44px] rounded-lg border flex items-center justify-center transition-colors ${
                 soundChimeEnabled
-                  ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#34D399]'
-                  : 'bg-[#2B0D05] border-[#5C200E] text-[#E2D3C4]'
+                  ? 'bg-[#3F6F5A] border-[#3F6F5A] text-[#FFFFFF]'
+                  : 'bg-[#374151] border-[#4B5563] text-[#D1D5DB]'
               }`}
             >
               {soundChimeEnabled ? (
@@ -837,8 +888,8 @@ export default function AdminDashboard() {
               title={rawbtDirectPrint ? 'طباعة مباشرة عبر RawBT مفعلة' : 'طباعة المتصفح 80mm مفعلة'}
               className={`min-h-[44px] min-w-[44px] rounded-lg border flex items-center justify-center transition-colors ${
                 rawbtDirectPrint
-                  ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#34D399]'
-                  : 'bg-[#2B0D05] border-[#5C200E] text-[#E2D3C4]'
+                  ? 'bg-[#3F6F5A] border-[#3F6F5A] text-[#FFFFFF]'
+                  : 'bg-[#374151] border-[#4B5563] text-[#D1D5DB]'
               }`}
             >
               <Printer strokeWidth={1.75} className="w-4 h-4" />
@@ -850,7 +901,7 @@ export default function AdminDashboard() {
               rel="noopener noreferrer"
               aria-label="معاينة المتجر"
               title="معاينة المتجر"
-              className="min-h-[44px] min-w-[44px] rounded-lg bg-[#2B0D05] border border-[#5C200E] text-[#E2D3C4] hover:text-[#FFF8F0] flex items-center justify-center transition-colors"
+              className="min-h-[44px] min-w-[44px] rounded-lg bg-[#374151] border border-[#4B5563] text-[#D1D5DB] hover:text-[#FFFFFF] flex items-center justify-center transition-colors"
             >
               <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
             </a>
@@ -860,7 +911,7 @@ export default function AdminDashboard() {
               onClick={handleLogout}
               aria-label="تسجيل الخروج"
               title="تسجيل الخروج"
-              className="min-h-[44px] min-w-[44px] rounded-lg bg-[#2B0D05] border border-[#5C200E] text-[#E2D3C4] hover:text-red-400 flex items-center justify-center transition-colors"
+              className="min-h-[44px] min-w-[44px] rounded-lg bg-[#374151] border border-[#4B5563] text-[#D1D5DB] hover:text-[#FCA5A5] flex items-center justify-center transition-colors"
             >
               <LogOut strokeWidth={1.75} className="w-4 h-4" />
             </button>
@@ -868,28 +919,28 @@ export default function AdminDashboard() {
         </header>
 
         {/* ======================================================== */}
-        {/* DESKTOP COLLAPSIBLE SIDEBAR (>= 1024px)                  */}
+        {/* DESKTOP CHARCOAL SIDEBAR (#1F2937, >= 1024px)            */}
         {/* ======================================================== */}
         <aside
-          className={`hidden lg:flex flex-col shrink-0 bg-[#3D1408] border-l border-[#5C200E] transition-all duration-200 z-30 sticky top-0 h-screen ${
+          className={`hidden lg:flex flex-col shrink-0 bg-[#1F2937] text-[#F9FAFB] border-l border-[#374151] transition-all duration-200 z-30 lg:h-full ${
             isSidebarCollapsed ? 'w-20' : 'w-64'
           }`}
         >
           {/* Brand Header */}
-          <div className="p-4 border-b border-[#5C200E] flex items-center justify-between gap-2">
+          <div className="p-4 border-b border-[#374151] flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-9 h-9 rounded-lg bg-[#FF7A00] flex items-center justify-center text-[#2B0D05] shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[#C2410C] flex items-center justify-center text-[#FFFFFF] shrink-0">
                 <UtensilsCrossed strokeWidth={1.75} className="w-5 h-5" />
               </div>
               {!isSidebarCollapsed && (
                 <div className="truncate">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-extrabold text-base text-[#FFF8F0]">WINGO!</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#2B0D05] text-[#FF9433] border border-[#5C200E]">
+                    <span className="font-extrabold text-base text-[#FFFFFF]">WINGO!</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#374151] text-[#D1D5DB]">
                       POS
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#E2D3C4] truncate">إدارة المطعم — المدية</p>
+                  <p className="text-[11px] text-[#9CA3AF] truncate">إدارة المطعم — المدية</p>
                 </div>
               )}
             </div>
@@ -898,7 +949,7 @@ export default function AdminDashboard() {
               type="button"
               onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
               aria-label={isSidebarCollapsed ? 'توسيع القائمة' : 'طي القائمة'}
-              className="w-8 h-8 rounded-lg bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#E2D3C4] flex items-center justify-center transition-colors shrink-0"
+              className="w-8 h-8 rounded-lg bg-[#374151] hover:bg-[#4B5563] text-[#D1D5DB] hover:text-[#FFFFFF] flex items-center justify-center transition-colors shrink-0"
               title={isSidebarCollapsed ? 'توسيع القائمة' : 'طي القائمة'}
             >
               {isSidebarCollapsed ? (
@@ -910,20 +961,20 @@ export default function AdminDashboard() {
           </div>
 
           {/* Store Status Toggle Banner */}
-          <div className="p-3 border-b border-[#5C200E]">
+          <div className="p-3 border-b border-[#374151] shrink-0">
             <div
               className={`rounded-lg border p-2.5 flex items-center justify-between gap-2 transition-colors ${
                 isStoreOpen
-                  ? 'bg-[#10B981]/15 border-[#10B981]/35 text-[#34D399]'
-                  : 'bg-red-950/50 border-red-500/35 text-red-300'
+                  ? 'bg-[#DCFCE7]/10 border-[#16A34A]/40 text-[#86EFAC]'
+                  : 'bg-[#FEE2E2]/10 border-[#DC2626]/40 text-[#FCA5A5]'
               }`}
             >
               <div className="flex items-center gap-2 truncate">
-                <span
-                  className={`w-2 h-2 rounded-full shrink-0 ${
-                    isStoreOpen ? 'bg-[#10B981]' : 'bg-red-500'
-                  }`}
-                />
+                {isStoreOpen ? (
+                  <Check strokeWidth={2} className="w-4 h-4 text-[#16A34A] shrink-0" />
+                ) : (
+                  <AlertTriangle strokeWidth={1.75} className="w-4 h-4 text-[#DC2626] shrink-0" />
+                )}
                 {!isSidebarCollapsed && (
                   <span className="text-xs font-bold truncate">
                     {isStoreOpen ? 'المطعم مفتوح' : 'المطعم مغلق'}
@@ -935,7 +986,7 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={handleToggleStoreStatus}
                 disabled={statusToggling}
-                className="text-[11px] font-bold px-2.5 py-1 rounded-md bg-[#2B0D05] border border-[#5C200E] text-[#FFF8F0] hover:bg-[#4A190B] transition-colors shrink-0"
+                className="text-[11px] font-bold px-2.5 py-1 rounded-md bg-[#374151] hover:bg-[#4B5563] text-[#FFFFFF] transition-colors shrink-0"
               >
                 {statusToggling ? '...' : isStoreOpen ? 'إغلاق' : 'فتح'}
               </button>
@@ -943,7 +994,10 @@ export default function AdminDashboard() {
           </div>
 
           {/* Primary Navigation */}
-          <nav data-lenis-prevent className="p-3 space-y-1.5 flex-1 overflow-y-auto overscroll-contain">
+          <nav
+            data-lenis-prevent
+            className="p-3 space-y-1.5 flex-1 min-h-0 overflow-y-auto overscroll-contain"
+          >
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -954,8 +1008,8 @@ export default function AdminDashboard() {
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-lg font-bold text-xs sm:text-sm transition-colors ${
                     isActive
-                      ? 'bg-[#FF7A00] text-[#2B0D05]'
-                      : 'text-[#F3E8DC] hover:text-[#FFF8F0] hover:bg-[#4A190B]'
+                      ? 'bg-[#C2410C] text-[#FFFFFF]'
+                      : 'text-[#D1D5DB] hover:text-[#FFFFFF] hover:bg-[#374151]'
                   }`}
                 >
                   <Icon strokeWidth={1.75} className="w-4 h-4 shrink-0" />
@@ -966,10 +1020,10 @@ export default function AdminDashboard() {
                     <span
                       className={`tabular-nums px-2 py-0.5 rounded-md text-[11px] font-extrabold shrink-0 ${
                         isActive
-                          ? 'bg-[#2B0D05] text-[#FFF8F0]'
+                          ? 'bg-[#9A3412] text-[#FFFFFF]'
                           : item.urgent
-                          ? 'bg-[#FF7A00]/20 text-[#FF9433] border border-[#FF7A00]/40'
-                          : 'bg-[#2B0D05] text-[#E2D3C4] border border-[#5C200E]'
+                          ? 'bg-[#C2410C] text-[#FFFFFF]'
+                          : 'bg-[#374151] text-[#E5E7EB]'
                       }`}
                     >
                       {item.badge}
@@ -980,29 +1034,51 @@ export default function AdminDashboard() {
             })}
 
             {!isSidebarCollapsed && (
-              <div className="pt-4 mt-4 border-t border-[#5C200E] space-y-1.5">
-                <div className="text-[11px] font-bold text-[#E2D3C4]/70 px-2 pb-1">
+              <div className="pt-4 mt-4 border-t border-[#374151] space-y-1.5">
+                <div className="text-[11px] font-bold text-[#9CA3AF] px-2 pb-1">
                   أدوات الكاشير
                 </div>
 
                 <button
                   type="button"
+                  onClick={handleToggleDemoMode}
+                  className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg text-xs font-bold transition-colors ${
+                    demoMode
+                      ? 'bg-[#C2410C]/20 border border-[#C2410C] text-[#FDBA74]'
+                      : 'bg-[#374151]/60 hover:bg-[#374151] text-[#D1D5DB]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <Database strokeWidth={1.75} className="w-4 h-4" />
+                    <span>بيانات تجريبية</span>
+                  </div>
+                  <span
+                    className={`text-[11px] px-2 py-0.5 rounded ${
+                      demoMode ? 'bg-[#C2410C] text-[#FFFFFF]' : 'bg-[#1F2937] text-[#9CA3AF]'
+                    }`}
+                  >
+                    {demoMode ? 'مفعّل' : 'معطل'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => handleToggleSound()}
-                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#F3E8DC] text-xs font-bold transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-[#374151]/60 hover:bg-[#374151] text-[#D1D5DB] text-xs font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     {soundChimeEnabled ? (
-                      <Volume2 strokeWidth={1.75} className="w-4 h-4 text-[#10B981]" />
+                      <Volume2 strokeWidth={1.75} className="w-4 h-4 text-[#86EFAC]" />
                     ) : (
-                      <VolumeX strokeWidth={1.75} className="w-4 h-4 text-[#E2D3C4]/60" />
+                      <VolumeX strokeWidth={1.75} className="w-4 h-4 text-[#9CA3AF]" />
                     )}
                     <span>صوت الطلبات</span>
                   </div>
                   <span
                     className={`text-[11px] px-2 py-0.5 rounded ${
                       soundChimeEnabled
-                        ? 'bg-[#10B981]/15 text-[#34D399]'
-                        : 'bg-[#3D1408] text-[#E2D3C4]'
+                        ? 'bg-[#DCFCE7] text-[#15803D]'
+                        : 'bg-[#1F2937] text-[#9CA3AF]'
                     }`}
                   >
                     {soundChimeEnabled ? 'نشط' : 'مكتوم'}
@@ -1012,13 +1088,13 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => handleToggleRawbt(!rawbtDirectPrint)}
-                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#F3E8DC] text-xs font-bold transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-[#374151]/60 hover:bg-[#374151] text-[#D1D5DB] text-xs font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2">
                     <Printer
                       strokeWidth={1.75}
                       className={`w-4 h-4 ${
-                        rawbtDirectPrint ? 'text-[#10B981]' : 'text-[#E2D3C4]/60'
+                        rawbtDirectPrint ? 'text-[#86EFAC]' : 'text-[#9CA3AF]'
                       }`}
                     />
                     <span>RawBT (أندرويد)</span>
@@ -1026,8 +1102,8 @@ export default function AdminDashboard() {
                   <span
                     className={`text-[11px] px-2 py-0.5 rounded ${
                       rawbtDirectPrint
-                        ? 'bg-[#10B981]/15 text-[#34D399]'
-                        : 'bg-[#3D1408] text-[#E2D3C4]'
+                        ? 'bg-[#DCFCE7] text-[#15803D]'
+                        : 'bg-[#1F2937] text-[#9CA3AF]'
                     }`}
                   >
                     {rawbtDirectPrint ? 'مفعّل' : 'معطل'}
@@ -1038,10 +1114,10 @@ export default function AdminDashboard() {
                   href="/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-[#2B0D05] hover:bg-[#4A190B] border border-[#5C200E] text-[#F3E8DC] text-xs font-bold transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-between px-3 py-2 rounded-lg bg-[#374151]/60 hover:bg-[#374151] text-[#D1D5DB] hover:text-[#FFFFFF] text-xs font-bold transition-colors"
                 >
                   <div className="flex items-center gap-2">
-                    <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[#FF7A00]" />
+                    <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[#FDBA74]" />
                     <span>معاينة المتجر</span>
                   </div>
                 </a>
@@ -1050,18 +1126,18 @@ export default function AdminDashboard() {
           </nav>
 
           {/* Cashier Profile Footer */}
-          <div className="p-3 border-t border-[#5C200E] bg-[#2B0D05]">
+          <div className="p-3 border-t border-[#374151] bg-[#111827] shrink-0">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 overflow-hidden">
-                <div className="w-9 h-9 rounded-lg bg-[#3D1408] border border-[#5C200E] flex items-center justify-center text-[#F3E8DC] shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-[#374151] flex items-center justify-center text-[#F9FAFB] shrink-0">
                   <User strokeWidth={1.75} className="w-4 h-4" />
                 </div>
                 {!isSidebarCollapsed && (
                   <div className="truncate">
-                    <p className="text-xs font-bold text-[#FFF8F0] truncate">
+                    <p className="text-xs font-bold text-[#FFFFFF] truncate">
                       {session.user?.email || 'admin@wingo.dz'}
                     </p>
-                    <p className="text-[11px] text-[#E2D3C4]">مدير النظام</p>
+                    <p className="text-[11px] text-[#9CA3AF]">مدير النظام</p>
                   </div>
                 )}
               </div>
@@ -1071,7 +1147,7 @@ export default function AdminDashboard() {
                 onClick={handleLogout}
                 aria-label="تسجيل الخروج"
                 title="تسجيل الخروج"
-                className="min-h-[36px] min-w-[36px] rounded-lg bg-[#3D1408] hover:bg-red-950 border border-[#5C200E] hover:border-red-500/40 text-[#E2D3C4] hover:text-red-300 flex items-center justify-center transition-colors shrink-0"
+                className="min-h-[36px] min-w-[36px] rounded-lg bg-[#374151] hover:bg-[#DC2626] text-[#D1D5DB] hover:text-[#FFFFFF] flex items-center justify-center transition-colors shrink-0"
               >
                 <LogOut strokeWidth={1.75} className="w-4 h-4" />
               </button>
@@ -1080,21 +1156,27 @@ export default function AdminDashboard() {
         </aside>
 
         {/* ======================================================== */}
-        {/* MAIN WORKSPACE                                           */}
+        {/* MAIN WORKSPACE (Native Scrollable <main> with visible 8px scrollbar) */}
         {/* ======================================================== */}
-        <main className="flex-1 min-w-0 min-h-screen pb-24 lg:pb-8 p-3 sm:p-5 lg:p-6">
+        <main
+          ref={mainScrollRef}
+          data-lenis-prevent
+          className="flex-1 min-w-0 min-h-0 lg:overflow-y-auto overscroll-contain pb-24 lg:pb-10 p-4 sm:p-6 lg:p-7"
+        >
           <div ref={tabPanelRef} className="max-w-7xl mx-auto">
             {activeTab === 'orders' && (
               <LiveOrdersCenter
-                orders={orders}
+                orders={effectiveOrders}
                 menuItems={menuItems}
-                loading={ordersLoading}
+                loading={ordersLoading && !demoMode}
                 onUpdateOrderStatus={handleUpdateOrderStatus}
                 onPrintOrder={handlePrintOrder}
                 isSoundMuted={!soundChimeEnabled}
                 onToggleSound={() => handleToggleSound()}
                 autoPrintOnAccept={autoPrintOnAccept}
                 onToggleAutoPrint={() => handleToggleAutoPrint()}
+                isDemoMode={demoMode}
+                onToggleDemoMode={handleToggleDemoMode}
                 onRefresh={fetchOrders}
               />
             )}
@@ -1111,7 +1193,12 @@ export default function AdminDashboard() {
             )}
 
             {activeTab === 'analytics' && (
-              <SalesAnalytics orders={orders} menuItems={menuItems} />
+              <SalesAnalytics
+                orders={effectiveOrders}
+                menuItems={menuItems}
+                isDemoMode={demoMode}
+                onToggleDemoMode={handleToggleDemoMode}
+              />
             )}
 
             {activeTab === 'settings' && (
@@ -1139,7 +1226,7 @@ export default function AdminDashboard() {
         {/* ======================================================== */}
         {/* MOBILE / TABLET BOTTOM NAVIGATION BAR (< 1024px)         */}
         {/* ======================================================== */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#3D1408] border-t border-[#5C200E] px-2 py-1.5 flex items-center justify-around safe-bottom">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#1F2937] text-[#F9FAFB] border-t border-[#374151] px-2 py-1.5 flex items-center justify-around safe-bottom">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -1149,20 +1236,23 @@ export default function AdminDashboard() {
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={`flex-1 min-h-[48px] py-1 flex flex-col items-center justify-center gap-1 rounded-lg transition-colors relative ${
-                  isActive ? 'text-[#FF7A00]' : 'text-[#E2D3C4] hover:text-[#FFF8F0]'
+                  isActive ? 'text-[#FFFFFF]' : 'text-[#9CA3AF] hover:text-[#F9FAFB]'
                 }`}
               >
                 <div className="relative">
-                  <Icon strokeWidth={1.75} className="w-5 h-5" />
+                  <Icon
+                    strokeWidth={1.75}
+                    className={`w-5 h-5 ${isActive ? 'text-[#FDBA74]' : ''}`}
+                  />
                   {item.id === 'orders' && activeOrdersCount > 0 && (
-                    <span className="tabular-nums absolute -top-1.5 -right-2.5 px-1.5 py-0.5 leading-none rounded-full text-[10px] font-extrabold bg-[#FF7A00] text-[#2B0D05]">
+                    <span className="tabular-nums absolute -top-1.5 -right-2.5 px-1.5 py-0.5 leading-none rounded-full text-[10px] font-extrabold bg-[#C2410C] text-[#FFFFFF]">
                       {activeOrdersCount}
                     </span>
                   )}
                 </div>
                 <span className="text-[11px] font-bold">{item.mobileLabel}</span>
                 {isActive && (
-                  <span className="w-5 h-0.5 rounded-full bg-[#FF7A00] absolute bottom-0.5" />
+                  <span className="w-6 h-0.5 rounded-full bg-[#C2410C] absolute bottom-0.5" />
                 )}
               </button>
             );
